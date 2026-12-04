@@ -1,0 +1,13 @@
+diff --git a/src/credit-card/card-number/card-number.ts b/src/credit-card/card-number/card-number.ts
+--- a/src/credit-card/card-number/card-number.ts
++++ b/src/credit-card/card-number/card-number.ts
+@@ -29,8 +29,7 @@
+ 
+ export function validateAll(input: string|number){
+   const cardNumber = cleanInput(input);
+-  return !!cardNumber &&
+-    validateMinLength(cardNumber) &&
++  return validateMinLength(cardNumber) &&
+     validateMaxLength(cardNumber) &&
+     validateKnownType(cardNumber) &&
+     validateTypeLength(cardNumber) &&

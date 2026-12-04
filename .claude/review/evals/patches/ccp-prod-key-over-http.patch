@@ -1,0 +1,12 @@
+diff --git a/src/payment-providers/ccp/ccp.ts b/src/payment-providers/ccp/ccp.ts
+--- a/src/payment-providers/ccp/ccp.ts
++++ b/src/payment-providers/ccp/ccp.ts
+@@ -14,7 +14,7 @@
+ 
+ import {JSEncrypt} from 'jsencrypt';
+ 
+-const prodKeyUri = 'https://ccp-prod-aws.cru.org/api/v1/rest/client-encryption-keys/current';
++const prodKeyUri = 'http://ccp-prod-aws.cru.org/api/v1/rest/client-encryption-keys/current';
+ const stagingKeyUri = 'https://ccp-stage-aws.cru.org/api/v1/rest/client-encryption-keys/current';
+ 
+ let ccpKeyObservable: Observable<string>;

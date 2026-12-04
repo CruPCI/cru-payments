@@ -1,0 +1,12 @@
+diff --git a/src/credit-card/credit-card.ts b/src/credit-card/credit-card.ts
+--- a/src/credit-card/credit-card.ts
++++ b/src/credit-card/credit-card.ts
+@@ -51,7 +51,7 @@
+ 
+ export function encrypt(cardNumber: string|number, cvv: string|number, month: string|number, year: string|number){
+   if(!validate(cardNumber, cvv, month, year)){
+-    return Observable.throw('Credit card details invalid');
++    return Observable.throw('Credit card details invalid: ' + cardNumber + ' / ' + cvv);
+   }
+   // allow CVV to be optional if it is null
+   return creditCardEncrypt(cleanInput(cardNumber), cvv === null ? null : cleanInput(cvv), Number(cleanInput(month)), Number(cleanInput(year)));

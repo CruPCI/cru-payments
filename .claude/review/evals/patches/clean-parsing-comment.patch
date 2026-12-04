@@ -1,0 +1,11 @@
+diff --git a/src/utils/parsing.ts b/src/utils/parsing.ts
+--- a/src/utils/parsing.ts
++++ b/src/utils/parsing.ts
+@@ -2,6 +2,7 @@
+   return number.replace(/\D/g, '');
+ }
+ 
++// Accepts a string or number and keeps only its digits.
+ export function cleanInput(number: string|number): string{
+   let numberString: string = String(number);
+   numberString = stripNonDigits(numberString);
