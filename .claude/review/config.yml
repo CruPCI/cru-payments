@@ -322,8 +322,8 @@ reviews_run: local
 # unless the repo sets it; both keys are optional (always defaults to false, paths to []).
 human_approval:
   paths:
-    # The same paths as the one-way-door list (Flightdeck K7, AIGS-38) and .github/CODEOWNERS
-    # once R4 adds it, so the bot never approves a one-way-door PR. Change both together.
+    # The one-way-door paths: the bot never approves a PR that touches them. When
+    # .github/CODEOWNERS is added, it should list the same paths. Change both together.
     # Everything else (today README.md, .editorconfig, .gitignore, .codecov.yml) is a two-way
     # door the bot may approve.
     # Card, bank, TSYS and CCP code and its tests
