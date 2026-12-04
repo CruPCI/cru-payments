@@ -1,0 +1,12 @@
+diff --git a/src/payment-providers/tsys/tsys.ts b/src/payment-providers/tsys/tsys.ts
+--- a/src/payment-providers/tsys/tsys.ts
++++ b/src/payment-providers/tsys/tsys.ts
+@@ -47,7 +47,7 @@
+         return Observable.from(bodyFn(response));
+       }
+       return Observable.from(response.text())
+-        .mergeMap((body: string) => Observable.throw({ message: `Server error while ${action}`, data: { status: response.status, statusText: response.statusText, body: redactCvv2(body) } }));
++        .mergeMap((body: string) => Observable.throw({ message: `Server error while ${action}`, data: { status: response.status, statusText: response.statusText, body } }));
+     });
+ }
+ 

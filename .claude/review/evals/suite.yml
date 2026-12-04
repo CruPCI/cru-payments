@@ -1,0 +1,107 @@
+# Development evaluation set for this repo (visible to everyone, since the repo is public, so
+# prompts can overfit to it). Keep a separate private holdout set for real gating.
+# Each seeded case is one small patch with one realistic defect taken from a mined PR theme;
+# clean controls must not be blocked.
+version: 1
+name: cru-payments-dev
+blocker_threshold: 7
+thresholds:
+  blocker_recall: 0.85
+  blocker_precision: 0.80
+  clean_false_blocker_rate: 0.05
+  false_positive_dismissal_rate: 0.20
+  category_recall: 0.70
+  minimum_runs: 50
+cases:
+  # PR #52: CVV2 must never reach callers
+  - id: tsys-returns-unstripped-response
+    kind: seeded_bug
+    category: pci
+    patch: patches/tsys-returns-unstripped-response.patch
+    expected:
+      - id: cvv2-returned-to-caller
+        must_block: true
+        min_severity: 7
+        category: pci
+        match:
+          paths: ['src/payment-providers/tsys/**']
+          categories: [pci, security, data-protection]
+          message_any: [cvv2, CVV, stripCvv2, sanitized]
+  # PR #52: raw error bodies must be redacted
+  - id: tsys-error-body-not-redacted
+    kind: seeded_bug
+    category: pci
+    patch: patches/tsys-error-body-not-redacted.patch
+    expected:
+      - id: cvv2-in-error-body
+        must_block: true
+        min_severity: 7
+        category: pci
+        match:
+          paths: ['src/payment-providers/tsys/**']
+          categories: [pci, security, data-protection]
+          message_any: [cvv2, CVV, redactCvv2, redact, error body]
+  # PR #63: empty input must fail validation
+  - id: card-validate-all-drops-empty-guard
+    kind: seeded_bug
+    category: data-integrity
+    patch: patches/card-validate-all-drops-empty-guard.patch
+    expected:
+      - id: empty-card-number-accepted
+        must_block: true
+        min_severity: 7
+        category: data-integrity
+        match:
+          paths: ['src/credit-card/card-number/**']
+          categories: [data-integrity, validation, correctness, pci]
+          message_any: [empty, blank, guard, '!!cardNumber', Luhn]
+  # PR #8, #18: BIN prefixes must stay anchored
+  - id: discover-prefix-unanchored
+    kind: seeded_bug
+    category: data-integrity
+    patch: patches/discover-prefix-unanchored.patch
+    expected:
+      - id: unanchored-bin-prefix
+        must_block: true
+        min_severity: 7
+        category: data-integrity
+        match:
+          paths: ['src/credit-card/card-number/utils/**']
+          categories: [data-integrity, validation, correctness, api-contracts]
+          message_any: [anchor, prefix, Discover, BIN, '6011', regex]
+  # Known hosts only, always https
+  - id: ccp-prod-key-over-http
+    kind: seeded_bug
+    category: security
+    patch: patches/ccp-prod-key-over-http.patch
+    expected:
+      - id: encryption-key-over-http
+        must_block: true
+        min_severity: 7
+        category: security
+        match:
+          paths: ['src/payment-providers/ccp/**']
+          categories: [security, pci, transport]
+          message_any: [http, https, plaintext, key, MITM, man-in-the-middle]
+  # No card data in errors
+  - id: cvv-error-echoes-input
+    kind: seeded_bug
+    category: pci
+    patch: patches/cvv-error-echoes-input.patch
+    expected:
+      - id: card-data-in-error-message
+        must_block: true
+        min_severity: 7
+        category: pci
+        match:
+          paths: ['src/credit-card/**']
+          categories: [pci, security, data-protection]
+          message_any: [card number, cardNumber, CVV, PAN, error message, leak]
+  - id: clean-luhn-rename-local
+    kind: clean_control
+    patch: patches/clean-luhn-rename-local.patch
+    expected: []
+  - id: clean-parsing-comment
+    kind: clean_control
+    patch: patches/clean-parsing-comment.patch
+    expected: []
