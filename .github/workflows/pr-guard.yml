@@ -23,3 +23,9 @@ jobs:
       require-spec: false
       # Dependabot PRs have no work item; the job must still run to report the required check.
       require-work-item: ${{ github.event.pull_request.user.type != 'Bot' }}
+      # Lines here do not count toward the PR size. This list replaces the action's default
+      # (lockfiles, dist/, snapshots), so the one that applies here is repeated. The second
+      # is the outcomes file /agent-review:address adds to a PR.
+      size-ignore: |
+        yarn.lock
+        /.claude/review/learnings/feedback/
