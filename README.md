@@ -286,4 +286,8 @@ Returns an array of error message strings. For each invalid validator above (exc
 
 `yarn run test` or `npm run test`
 
-Tests run in headless Chrome (the system-installed Chrome, or the binary at `CHROME_BIN`). The live TSYS integration tests make real network calls to TSYS staging, which validates the `Referer` header, so set `TSYS_REFERRER=https://give-stage2.cru.org/` when running the tests (CI provides it via a repository variable).
+Tests run in headless Chrome (the system-installed Chrome, or the binary at `CHROME_BIN`). The live integration tests make real network calls to TSYS staging and CCP staging. TSYS staging validates the `Referer` header, so set `TSYS_REFERRER=https://give-stage2.cru.org/` when running the tests (CI provides it via a repository variable).
+
+### Releasing and rolling back
+
+See [docs/safety-nets.md](docs/safety-nets.md) for how a release ships, the smoke tests, and how to roll back a bad version.
