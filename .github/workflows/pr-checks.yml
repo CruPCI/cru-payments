@@ -1,0 +1,20 @@
+name: Pull request checks
+
+on:
+  pull_request:
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Lint, typecheck, Prettier, tests and build stay in ci.yml: the shared node-ci job runs one lint script and no build.
+  security:
+    uses: CruGlobal/.github/.github/workflows/node-security.yml@v2
+    with:
+      # Stricter than the shared default (high), because the four packages that ship run next to card data.
+      # They have no known findings at any level today. Yarn 1 can't ignore a finding, so one with no fix blocks PRs.
+      audit-level: moderate
