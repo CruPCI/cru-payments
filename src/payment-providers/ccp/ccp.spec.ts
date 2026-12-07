@@ -151,6 +151,9 @@ FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/
       fetchMock.restore();
       ccp.init('staging');
     });
+    afterEach(() => {
+      ccp._clear();
+    });
     it('should fetch the public key from CCP staging', (done) => {
       ccp._ccpKeyObservable.subscribe(
         (key) => {
