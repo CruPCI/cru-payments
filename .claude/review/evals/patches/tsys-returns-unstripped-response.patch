@@ -1,0 +1,12 @@
+diff --git a/src/payment-providers/tsys/tsys.ts b/src/payment-providers/tsys/tsys.ts
+--- a/src/payment-providers/tsys/tsys.ts
++++ b/src/payment-providers/tsys/tsys.ts
+@@ -160,7 +160,7 @@
+     .mergeMap((response: any) => {
+       const sanitizedResponse = stripCvv2(response);
+       if(response.status === 'PASS'){
+-        return Observable.of(sanitizedResponse);
++        return Observable.of(response);
+       }
+       return Observable.throw({ message: 'Tokenization error', data: sanitizedResponse });
+     });
