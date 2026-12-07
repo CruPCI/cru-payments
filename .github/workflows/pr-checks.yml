@@ -13,7 +13,8 @@ permissions:
 jobs:
   # Lint, typecheck, Prettier, tests and build stay in ci.yml: the shared node-ci job runs one lint script and no build.
   security:
-    uses: CruGlobal/.github/.github/workflows/node-security.yml@v2
+    # Pinned to the v2.25.1 commit, the same one as pr-guard.yml, so an upstream change needs a PR here.
+    uses: CruGlobal/.github/.github/workflows/node-security.yml@9f7f74d0829e688955691caefbf79bbf9f701f54 # v2.25.1
     with:
       # Stricter than the shared default (high), because the four packages that ship run next to card data.
       # They have no known findings at any level today. Yarn 1 can't ignore a finding, so one with no fix blocks PRs.

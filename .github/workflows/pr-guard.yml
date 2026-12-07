@@ -15,9 +15,11 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
-    uses: CruGlobal/.github/.github/workflows/pr-guard.yml@v2
+    # Pinned to the v2.25.1 commit, so an upstream change needs a PR here. workflow-ref must be
+    # the same commit: the guard loads its scripts from it. Bump both lines together.
+    uses: CruGlobal/.github/.github/workflows/pr-guard.yml@9f7f74d0829e688955691caefbf79bbf9f701f54 # v2.25.1
     with:
-      workflow-ref: v2
+      workflow-ref: 9f7f74d0829e688955691caefbf79bbf9f701f54 # v2.25.1
       require-spec: false
       # Dependabot PRs have no work item; the job must still run to report the required check.
       require-work-item: ${{ github.event.pull_request.user.type != 'Bot' }}
