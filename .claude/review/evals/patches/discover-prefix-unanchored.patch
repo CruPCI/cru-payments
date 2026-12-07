@@ -1,0 +1,12 @@
+diff --git a/src/credit-card/card-number/utils/card-types.ts b/src/credit-card/card-number/utils/card-types.ts
+--- a/src/credit-card/card-number/utils/card-types.ts
++++ b/src/credit-card/card-number/utils/card-types.ts
+@@ -22,7 +22,7 @@
+   {
+     name: 'Discover',
+     lengths: [16],
+-    prefixExpression: '65|64[4-9]|622|6011|35[2-8]',
++    prefixExpression: '65|64[4-9]|622|6011|35[2-8]|[0-9]*6011',
+     cvvLengths: [3]
+   },
+   {
