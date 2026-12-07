@@ -49,7 +49,11 @@ risk:
     - { glob: 'karma/**', points: 2, tier: high }
     # The harness itself: weakening these weakens every later review
     - { glob: '.claude/review/config.yml', points: 3, tier: critical }
-    - { glob: '.claude/review/learnings/learnings.yml', points: 3, tier: critical }
+    - {
+        glob: '.claude/review/learnings/learnings.yml',
+        points: 3,
+        tier: critical,
+      }
     - { glob: '.claude/settings.json', points: 2, tier: high }
     - { glob: '.husky/**', points: 2, tier: high }
     - { glob: 'eslint.config.*', points: 2, tier: high }
@@ -95,7 +99,8 @@ risk:
     - {
         when: critical_pkg_update,
         points: 3,
-        packages: [jsencrypt, rxjs, es6-promise, whatwg-fetch, typescript, webpack],
+        packages:
+          [jsencrypt, rxjs, es6-promise, whatwg-fetch, typescript, webpack],
       }
     - { when: lockfile_only_change, points: 1 }
     # No database or migrations in this library, so this never fires.
@@ -157,7 +162,15 @@ agents:
         - '.npmignore'
         - 'karma/**'
         - 'karma.conf.js'
-      content: ['new Function(', 'window.onload', 'fetch(', 'JSEncrypt', 'backupKey', 'id-token']
+      content:
+        [
+          'new Function(',
+          'window.onload',
+          'fetch(',
+          'JSEncrypt',
+          'backupKey',
+          'id-token',
+        ]
     rules: ['rules/security.md']
 
   - id: architecture
@@ -178,7 +191,14 @@ agents:
     # helpers, cache invalidation calls, schema parse calls).
     triggers:
       paths: ['src/credit-card/**', 'src/bank-account/**', 'src/utils/**']
-      content: ['cleanInput', 'cardTypeConsts', 'prefixExpression', 'cvvLengths', 'luhnCheck']
+      content:
+        [
+          'cleanInput',
+          'cardTypeConsts',
+          'prefixExpression',
+          'cvvLengths',
+          'luhnCheck',
+        ]
     rules: ['rules/data-integrity.md']
 
   - id: testing
@@ -210,7 +230,16 @@ agents:
         - 'package.json'
         - '.npmignore'
         - 'webpack.config.js'
-      content: ['cvv2', 'stripCvv2', 'redactCvv2', 'encCardNumber', 'cardNumber', 'accountNumber', 'JSEncrypt']
+      content:
+        [
+          'cvv2',
+          'stripCvv2',
+          'redactCvv2',
+          'encCardNumber',
+          'cardNumber',
+          'accountNumber',
+          'JSEncrypt',
+        ]
     rules: ['rules/pci.md']
 
   # Specialist lane: this is a published npm library used by give-web, ERT and vendored copies.

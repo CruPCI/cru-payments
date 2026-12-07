@@ -28,7 +28,9 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: CruGlobal/agent-review/.github/workflows/approve.yml@main
+    # Pinned to the agent-review 1.1.10 commit, so an upstream change to this workflow needs a PR here.
+    # It only pins this outer file: inside it, the approve action and its code still load from upstream main.
+    uses: CruGlobal/agent-review/.github/workflows/approve.yml@78bea9843bd54a2590bf2333bc55d86632facf16 # 1.1.10
     with:
       pr_number: ${{ github.event.issue.number }}
       comment_id: ${{ github.event.comment.id }}
@@ -43,7 +45,8 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: CruGlobal/agent-review/.github/workflows/withdraw.yml@main
+    # Pinned to the same commit as approve above; its withdraw action still loads from main.
+    uses: CruGlobal/agent-review/.github/workflows/withdraw.yml@78bea9843bd54a2590bf2333bc55d86632facf16 # 1.1.10
     with:
       pr_number: ${{ github.event.pull_request.number }}
       # A commit SHA, which the action checks is 40 hex characters and uses only
