@@ -48,6 +48,7 @@ Raw card numbers, CVVs and expiry dates pass through `src/credit-card/` and `src
 - `encrypt` functions return an rxjs 5 Observable, and errors come out on its error channel. Bank account and validation errors are strings. TSYS errors are `{ message, data }` objects, and TSYS response bodies go through `redactCvv2` before they reach `data`. Keep each error's shape, since the apps read it.
 - The public API is what `src/index.ts`, `src/credit-card/credit-card.ts` and `src/bank-account/bank-account.ts` export, plus the `cruPayments` global and the bundle names. The apps above depend on it. Removing or renaming any of it, or changing what a function returns or throws, is a breaking change and needs a major version. Keep README.md in step with it.
 - Older ESLint errors are baselined in `eslint-suppressions.json`. Don't add new ones.
+- Never skip, focus or delete a test to get green: no `xit`, `xdescribe`, `fit` or `fdescribe` left in, and never gate the live TSYS or CCP tests behind a flag. Specs that touch expiry or "now" use `jasmine.clock().mockDate(...)`. An Observable spec must also fail when the wrong channel fires (call `fail()` in the other handler).
 
 ## Agent workflow
 
@@ -63,14 +64,14 @@ Raw card numbers, CVVs and expiry dates pass through `src/credit-card/` and `src
 
 A mistake here touches card or bank data, changes what ships to npm, or weakens the guardrails. Work that touches these uses the stricter setup in `.claude/skills/implement/SKILL.md`, and a person must approve the PR.
 
-Almost everything in this repo is a one-way door, tests included: tests follow their folder, and every folder in `src/` is card or bank code. Only `README.md`, `.editorconfig`, `.gitignore`, `.codecov.yml` and `docs/` are two-way doors.
+Almost everything in this repo is a one-way door, tests included: tests follow their folder, and every folder in `src/` is card or bank code. Only `README.md`, `.editorconfig`, `.gitignore`, `.codecov.yml`, `docs/`, the Prettier config (`.prettierrc.json`, `.prettierignore`) and `.git-blame-ignore-revs` are two-way doors.
 
 The exact paths are `human_approval` in `.claude/review/config.yml`, and `.github/CODEOWNERS` lists the same ones. Change both files together, not here. The list covers:
 
 - Card, bank, TSYS and CCP code and its tests: `src/`
 - What ships to npm: `package.json`, `yarn.lock`, `webpack.config.js`, `tsconfig.json`, `.npmignore`, `.tool-versions`
 - The live TSYS test setup: `karma.conf.js`, `karma/`
-- The guardrail files: `.github/`, `.husky/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, the gitleaks files and the ESLint config
+- The guardrail files: `.github/`, `.husky/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, the gitleaks files, the ESLint config and `lint-staged.config.mjs` (what the pre-commit hook checks)
 
 ## Do-not-touch list
 

@@ -1,5 +1,6 @@
 # Only one-way-door paths need a code owner. There is no * line, so README.md, .editorconfig,
-# .gitignore, .codecov.yml and docs/ can merge on the agent-review approval.
+# .gitignore, .codecov.yml, docs/, the Prettier config and .git-blame-ignore-revs can merge on
+# the agent-review approval.
 # pr-guard labels PRs one-way-door from these paths. Keep this list the same as human_approval
 # in .claude/review/config.yml and the summary in .claude/CLAUDE.md.
 
@@ -29,3 +30,4 @@
 /eslint.config.*            @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
 /.eslintrc*                 @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
 /eslint-suppressions.json   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/lint-staged.config.mjs     @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru

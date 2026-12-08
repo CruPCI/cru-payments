@@ -22,8 +22,9 @@ disable-model-invocation: true
    is one-way-door and the spec said "Risky: no", tell the developer: the PR is
    a one-way door after all.
 7. Watch CI. If a check fails, read its log (gh run view <run-id> --log-failed)
-   and decide whether this change caused it: run that test alone, and check
-   whether it also fails on the base branch. If only a live test failed, check
+   and decide whether this change caused it: run the full suite (there is no
+   way to run one test file), read which spec failed, and check whether it
+   also fails on the base branch. If only a live test failed, check
    whether TSYS or CCP staging is down before you change code. Fix, push and
    check again. Tell the developer what failed and why.
 8. Delete the answer-key folder in its own commit, along with anything that
