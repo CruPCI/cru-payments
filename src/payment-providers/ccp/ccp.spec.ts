@@ -143,4 +143,34 @@ FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/
       );
     });
   });
+
+  // Real network calls to CCP staging. No backup key is passed, so if CCP is down or
+  // its key is bad these fail instead of quietly falling back to a backup key.
+  describe('perform live test', () => {
+    beforeEach(() => {
+      fetchMock.restore();
+      ccp.init('staging');
+    });
+    afterEach(() => {
+      ccp._clear();
+    });
+    it('should fetch the public key from CCP staging', (done) => {
+      ccp._ccpKeyObservable.subscribe(
+        (key) => {
+          expect(key).toContain('-----BEGIN PUBLIC KEY-----');
+          done();
+        },
+        (error) => done.fail(error),
+      );
+    }, 10000); // Give CCP 10s to respond
+    it('should encrypt an account number with the key from CCP staging', (done) => {
+      ccp.encrypt('1234567890123456').subscribe(
+        (value) => {
+          expect(value).toMatch(/^[A-Za-z0-9+/]{50,}={0,2}$/);
+          done();
+        },
+        (error) => done.fail(error),
+      );
+    }, 10000); // Give CCP 10s to respond
+  });
 });
