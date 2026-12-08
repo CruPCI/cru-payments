@@ -13,9 +13,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Read-only by default. Only the deploy job gets id-token: write, for npm trusted publishing.
 permissions:
-  id-token: write
-  contents: write
+  contents: read
 
 jobs:
   lint:
@@ -27,9 +27,13 @@ jobs:
         with:
           node-version-file: .tool-versions
       - name: 📦 Install Dependencies
-        run: yarn install --immutable --immutable-cache
+        run: yarn install --frozen-lockfile
       - name: 💨 ESLint
         run: yarn lint
+      - name: 💅 Prettier
+        run: yarn format:check
+      - name: 🔎 Typecheck
+        run: yarn typecheck
 
   test:
     runs-on: ubuntu-latest
@@ -40,14 +44,14 @@ jobs:
         with:
           node-version-file: .tool-versions
       - name: 📦 Install Dependencies
-        run: yarn install --immutable --immutable-cache
+        run: yarn install --frozen-lockfile
       - name: 🧪 Run Tests
         run: yarn test
         env:
           # Referer for the live TSYS tests; see customLaunchers in karma.conf.js
           TSYS_REFERRER: ${{ vars.TSYS_REFERRER }}
       - name: Upload Codecov Reports
-        uses: codecov/codecov-action@v3
+        uses: codecov/codecov-action@ab904c41d6ece82784817410c45d8b8c02684457 # v3.1.6
 
   build:
     runs-on: ubuntu-latest
@@ -58,7 +62,7 @@ jobs:
         with:
           node-version-file: .tool-versions
       - name: 📦 Install Dependencies
-        run: yarn install --immutable --immutable-cache
+        run: yarn install --frozen-lockfile
       - name: 🏗️ Build
         run: yarn build
 
@@ -76,16 +80,19 @@ jobs:
         with:
           node-version-file: .tool-versions
       - name: 📦 Install Dependencies
-        run: yarn install --immutable --immutable-cache
+        run: yarn install --frozen-lockfile
       - name: 👤 Configure git
         run: |
           git config --global user.name 'GitHub Action'
           git config --global user.email 'github-action@users.noreply.github.com'
       - name: 🎁 Publish package to NPM and bump version
+        env:
+          # Passed as data, so a crafted release tag can't run shell commands.
+          TAG: ${{ github.event.release.tag_name }}
         run: |
           # Use npm because yarn does not yet support trusted publishing.
           # Trusted publishing needs npm >= 11.5.1; which the npm bundled with the Node version in .tool-versions satisfies.
-          npm version ${{ github.event.release.tag_name }} --no-git-tag-version
+          npm version "$TAG" --no-git-tag-version
           npm publish --access public
 
   slackNotification:
@@ -94,23 +101,32 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'release'
     steps:
-      - name: Send Slack notification
-        uses: slackapi/slack-github-action@v1.23.0
-        with:
-          node-version-file: .tool-versions
-          payload: |
+      - name: Build Slack payload
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          TITLE: ${{ github.event.release.name }}
+          URL: ${{ github.event.release.html_url || github.event.head_commit.url }}
+        run: |
+          # Build the payload with jq so release-controlled values are safely JSON-escaped
+          jq -n --arg tag "$TAG" --arg title "$TITLE" --arg url "$URL" '
+            ("Cru Payments release \($tag)\nTitle:\($title)\n\($url)") as $message |
             {
-              "text": "Cru Payments release ${{ github.event.release.tag_name }}\nTitle:${{ github.event.release.name }}\n${{ github.event.release.html_url || github.event.head_commit.url }}",
-              "blocks": [
+              text: $message,
+              blocks: [
                 {
-                  "type": "section",
-                  "text": {
-                    "type": "mrkdwn",
-                    "text": "Cru Payments release ${{ github.event.release.tag_name }}\nTitle:${{ github.event.release.name }}\n${{ github.event.release.html_url || github.event.head_commit.url }}"
+                  type: "section",
+                  text: {
+                    type: "mrkdwn",
+                    text: $message
                   }
                 }
               ]
-            }
+            }' > "$RUNNER_TEMP/slack-payload.json"
+      - name: Send Slack notification
+        uses: slackapi/slack-github-action@fcfb566f8b0aab22203f066d80ca1d7e4b5d05b3 # v1.27.1
+        with:
+          payload-file-path: ${{ runner.temp }}/slack-payload.json
+          payload-file-path-parsed: false
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
           SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK

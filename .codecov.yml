@@ -1,1 +1,7 @@
 comment: off
+coverage:
+  status:
+    # Coverage on the lines a PR changes; informational until we pick a minimum.
+    patch:
+      default:
+        informational: true
