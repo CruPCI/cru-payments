@@ -33,6 +33,6 @@ Findings I did not fix, and why:
 - [ ] I have applied the appropriate labels
 - [ ] I have run the Claude Code `/agent-review:review` command locally and fixed each finding or listed it above
 - [ ] The `github-actions` bot has approved the PR (it approves once `/agent-review:review` leaves no open blockers; it never approves a one-way door)
-- [ ] I have asked a person to review, if this is a one-way door (it touches a path in `human_approval.paths` in `.claude/review/config.yml`)
+- [ ] I have asked a code owner to review, if this is a one-way door (it touches a path in `.github/CODEOWNERS`; pr-guard adds the one-way-door label)
 - [ ] I have tested my changes in an app that uses cru-payments, if they change how it behaves
 - [ ] I have cleaned up my commit history
