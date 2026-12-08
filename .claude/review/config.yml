@@ -351,10 +351,10 @@ reviews_run: local
 # unless the repo sets it; both keys are optional (always defaults to false, paths to []).
 human_approval:
   paths:
-    # The one-way-door paths: the bot never approves a PR that touches them. When
-    # .github/CODEOWNERS is added, it should list the same paths. Change both together.
-    # Everything else (today README.md, .editorconfig, .gitignore, .codecov.yml) is a two-way
-    # door the bot may approve.
+    # The one-way-door paths: the bot never approves a PR that touches them. The same
+    # paths as .github/CODEOWNERS. Change both files together.
+    # Everything else (today README.md, .editorconfig, .gitignore, .codecov.yml, docs/, the
+    # Prettier config and .git-blame-ignore-revs) is a two-way door the bot may approve.
     # Card, bank, TSYS and CCP code and its tests
     - 'src/**'
     # What ships to npm
@@ -378,6 +378,7 @@ human_approval:
     - 'eslint.config.*'
     - '.eslintrc*'
     - 'eslint-suppressions.json'
+    - 'lint-staged.config.mjs'
 
 # Reports approve by default (`advisory`). Set `shadow` to post advice only; the
 # review workflow refuses a caller whose rollout_mode disagrees with this value,
