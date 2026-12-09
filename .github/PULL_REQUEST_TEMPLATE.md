@@ -29,7 +29,7 @@ Findings I did not fix, and why:
 
 ## Checklist
 
-- [ ] My PR title is the work item key, then a summary of 80 characters or less (example: `ABC-123 Add sortable columns`)
+- [ ] My PR title is the work item key, then a summary of 80 characters or less (example: `CRUPAY-123 Add sortable columns`)
 - [ ] I have applied the appropriate labels
 - [ ] I have run the Claude Code `/agent-review:review` command locally and fixed each finding or listed it above
 - [ ] The `github-actions` bot has approved the PR (it approves once `/agent-review:review` leaves no open blockers; it never approves a one-way door)
