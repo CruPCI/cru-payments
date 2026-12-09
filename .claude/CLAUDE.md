@@ -23,7 +23,7 @@ There is no way to run one test file. The whole suite takes a few seconds, so ru
 
 **Trying a change in an app:** there is no demo data and no app in this repo. To see a change on a real donation page, a developer builds it and loads it into a local Give Site, or an npm owner publishes a release candidate for Give Site's staging site. Agents never publish to npm.
 
-**Demo data:** there is none, and no local app. To show a developer a change by hand, run `yarn start`, open `http://localhost:3000/cru-payments.js` in Chrome, and paste this in the console: `var s = document.createElement('script'); s.src = '/cru-payments.js'; document.head.appendChild(s);`. Opening the file only shows its text, so the script has to be added this way. Then call the function, for example `cruPayments.creditCard.cvv.validate.cardTypeLength('123', 'VISA')`. Don't switch branches while the page is open: the dev server reloads the page and drops the script. Use only test card numbers.
+**Demo data:** to show a developer a change by hand, run `yarn start`, open `http://localhost:3000/cru-payments.js` in Chrome, and paste this in the console: `var s = document.createElement('script'); s.src = '/cru-payments.js'; document.head.appendChild(s);`. Opening the file only shows its text, so the script has to be added this way. Then call the function, for example `cruPayments.creditCard.cvv.validate.cardTypeLength('123', 'VISA')`. Don't switch branches while the page is open: the dev server reloads the page and drops the script. Use only test card numbers.
 
 **Full suite on a PR:** the CI workflow runs every test on every PR, including the live ones. Nothing to turn on.
 
