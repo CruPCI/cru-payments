@@ -4,44 +4,23 @@
 import * as fc from 'fast-check';
 import * as creditCard from '../credit-card/credit-card';
 import * as bankAccount from '../bank-account/bank-account';
+import { testCardNumbers } from './helpers';
 
+// A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 500;
-
-// Well-known test card numbers, not real cards
-const testCardNumbers = [
-  '4111111111111111',
-  '4012888888881881',
-  '4222222222222',
-  '5555555555554444',
-  '5105105105105100',
-  '2223000048400011',
-  '378282246310005',
-  '371449635398431',
-  '6011111111111117',
-  '30569309025904',
-];
 
 // Known valid test routing numbers
 const testRoutingNumbers = ['021000021', '011000015', '267084131', '021300420'];
 
-// Pick a base number, a position in it and a new digit that is not the old one
+// Pick a base number, a position in it and a new digit that is not the old one.
+// A shift of 1 to 9 always gives a different digit, so changed never equals base.
 function oneDigitChange(bases: string[]) {
   return fc
-    .constantFrom(...bases)
-    .chain((base) =>
-      fc.record({
-        base: fc.constant(base),
-        position: fc.nat({ max: base.length - 1 }),
-        shift: fc.integer({ min: 1, max: 9 }),
-      }),
-    )
-    .map(({ base, position, shift }) => {
-      const oldDigit = Number(base.charAt(position));
-      const newDigit = String((oldDigit + shift) % 10);
-      return {
-        base,
-        changed: base.slice(0, position) + newDigit + base.slice(position + 1),
-      };
+    .tuple(fc.constantFrom(...bases), fc.nat(), fc.integer({ min: 1, max: 9 }))
+    .map(([base, index, shift]) => {
+      const position = index % base.length;
+      const newDigit = String((Number(base.charAt(position)) + shift) % 10);
+      return base.slice(0, position) + newDigit + base.slice(position + 1);
     });
 }
 
@@ -66,10 +45,8 @@ describe('property: checksums behave', () => {
 
   it('changing one digit of a card number fails the Luhn check', () => {
     fc.assert(
-      fc.property(oneDigitChange(testCardNumbers), ({ base, changed }) => {
+      fc.property(oneDigitChange(testCardNumbers), (changed) => {
         return (
-          changed !== base &&
-          changed.length === base.length &&
           creditCard.card.validate.checksum(changed) === false &&
           creditCard.card.validate.all(changed) === false
         );
@@ -80,10 +57,8 @@ describe('property: checksums behave', () => {
 
   it('changing one digit of a routing number fails the ABA check', () => {
     fc.assert(
-      fc.property(oneDigitChange(testRoutingNumbers), ({ base, changed }) => {
+      fc.property(oneDigitChange(testRoutingNumbers), (changed) => {
         return (
-          changed !== base &&
-          changed.length === base.length &&
           bankAccount.routingNumber.validate.checksum(changed) === false &&
           bankAccount.routingNumber.validate.all(changed) === false
         );

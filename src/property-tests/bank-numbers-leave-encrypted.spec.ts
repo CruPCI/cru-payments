@@ -5,13 +5,13 @@
 // the library falls back to a backup key we made for this test.
 import * as fc from 'fast-check';
 import * as fetchMock from 'fetch-mock';
-import { Observable } from 'rxjs/Observable';
-import 'rxjs/add/operator/toPromise';
 import { JSEncrypt } from 'jsencrypt';
 import * as bankAccount from '../bank-account/bank-account';
 import * as ccp from '../payment-providers/ccp/ccp';
 import { cleanInput } from '../utils/parsing';
+import { checkError, checkValue } from './helpers';
 
+// A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 200;
 const TIMEOUT = 30000;
 
@@ -56,34 +56,6 @@ interface TestKeyPair {
   getPrivateKey(): string;
   setPrivateKey(key: string): void;
   decrypt(value: string): string | false;
-}
-
-// Runs check on the Observable's value. Fails the spec if it errors instead.
-function checkValue<T>(
-  observable: Observable<unknown>,
-  check: (value: T) => boolean,
-): Promise<boolean> {
-  return observable.toPromise().then(
-    (value: T) => check(value),
-    () => {
-      fail('should not have thrown an error');
-      return false;
-    },
-  );
-}
-
-// Runs check on the Observable's error. Fails the spec if it emits a value instead.
-function checkError<T>(
-  observable: Observable<unknown>,
-  check: (error: T) => boolean,
-): Promise<boolean> {
-  return observable.toPromise().then(
-    () => {
-      fail('should have thrown an error');
-      return false;
-    },
-    (error: T) => check(error),
-  );
 }
 
 describe('property: bank numbers leave only encrypted', () => {

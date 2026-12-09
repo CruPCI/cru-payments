@@ -6,6 +6,7 @@ import * as fc from 'fast-check';
 import * as creditCard from '../credit-card/credit-card';
 import * as bankAccount from '../bank-account/bank-account';
 
+// A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 300;
 
 const knownCardTypes = [
