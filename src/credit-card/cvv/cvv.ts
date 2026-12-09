@@ -19,10 +19,13 @@ export function validateCardTypeLength(
     return true;
   }
   const cvv = cleanInput(input);
-  const validLengths = cardTypeConsts.filter(
+  const cardTypeEntry = cardTypeConsts.filter(
     (cardTypeConst) => cardTypeConst.name === cardType,
-  )[0].cvvLengths;
-  return validLengths.indexOf(cvv.length) !== -1;
+  )[0];
+  if (!cardTypeEntry) {
+    return true;
+  }
+  return cardTypeEntry.cvvLengths.indexOf(cvv.length) !== -1;
 }
 
 export function validateAll(input: string | number, cardType?: string) {
