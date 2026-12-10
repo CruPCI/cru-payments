@@ -22,26 +22,32 @@ const stagingKeyUri =
 let ccpKeyObservable: Observable<string>;
 
 export function init(env: string, backupKey?: string) {
-  ccpKeyObservable = Observable.from(
-    (<any>window).fetch(env === 'production' ? prodKeyUri : stagingKeyUri),
-  )
-    .mergeMap((response: Response) => {
+  // Read the key text once, here. A promise settles once and gives the same
+  // key (or the same failure) to every encrypt, so the response body is
+  // never read twice.
+  const keyPromise: Promise<string> = (<any>window)
+    .fetch(env === 'production' ? prodKeyUri : stagingKeyUri)
+    .then((response: Response) => {
       if (response.ok) {
-        return Observable.from(response.text());
+        return response.text();
       } else {
-        return Observable.throw(response.statusText);
-      }
-    })
-    .catch((error) => {
-      if (backupKey) {
-        return Observable.of(backupKey);
-      } else {
-        return Observable.throw(
-          'There was an error retrieving the key from CCP and no backup key was provided: ' +
-            error,
-        );
+        return Promise.reject(response.statusText);
       }
     });
+  // Mark a failure as handled, so a page that never encrypts (or calls init
+  // again) gets no unhandledrejection. Each encrypt still sees the failure.
+  keyPromise.catch(() => undefined);
+
+  ccpKeyObservable = Observable.from(keyPromise).catch((error) => {
+    if (backupKey) {
+      return Observable.of(backupKey);
+    } else {
+      return Observable.throw(
+        'There was an error retrieving the key from CCP and no backup key was provided: ' +
+          error,
+      );
+    }
+  });
 }
 
 export function encrypt(accountNumber: string) {
