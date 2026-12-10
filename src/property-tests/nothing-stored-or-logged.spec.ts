@@ -55,9 +55,9 @@ const cardStepArb = fc.constantFrom(...testCardNumbers).chain((card) =>
 const bankStepArb = fc.record({
   kind: fc.constantFrom('validateBank', 'encryptBank'),
   routing: fc.constantFrom('021000021', '267084131', '123456789'),
-  // At least 10 digits, so a match in window text (script URLs, timestamps)
-  // is a real leak and not chance. Still a valid length (2 to 17 digits).
-  account: digitsArb(10, 17),
+  // Any valid length (2 to 17 digits). Short ones are left out of the
+  // checks that could match them by chance (see secretsOf and the window scan).
+  account: digitsArb(2, 17),
   ccp: fc.constantFrom('key', 'backupKey', 'noKey'),
 });
 
@@ -224,7 +224,10 @@ describe('property: card and bank data is never stored or logged', () => {
           `${`0${step.month}`.slice(-2)}/${step.year}`,
         );
       } else {
-        secrets.push(step.account);
+        // Short account numbers can show up inside other text by chance
+        if (step.account.length >= 6) {
+          secrets.push(step.account);
+        }
       }
     });
     return secrets;
@@ -255,11 +258,12 @@ describe('property: card and bank data is never stored or logged', () => {
               ]);
               const logged = consoleText.join('\n');
               const secrets = secretsOf(steps);
-              // A CVV is short enough to show up in window text by chance
+              // CVVs and account numbers under 10 digits are short enough to
+              // show up in window text (script URLs, timestamps) by chance
               const windowText = windowStrings();
               const inWindow = secrets.filter(
                 (secret) =>
-                  secret.length >= 6 && windowText.indexOf(secret) !== -1,
+                  secret.length >= 10 && windowText.indexOf(secret) !== -1,
               );
               expect(inWindow).toEqual([]);
               // Storage, cookies, globals and window text are checked by the
