@@ -7,7 +7,6 @@ import * as fc from 'fast-check';
 import * as fetchMock from 'fetch-mock';
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
-import 'rxjs/add/operator/toPromise';
 import * as creditCard from '../credit-card/credit-card';
 import * as tsys from '../payment-providers/tsys/tsys';
 import { checkError, testCardNumbers } from './helpers';
