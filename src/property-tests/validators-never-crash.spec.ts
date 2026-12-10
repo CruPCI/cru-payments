@@ -5,6 +5,7 @@
 import * as fc from 'fast-check';
 import * as creditCard from '../credit-card/credit-card';
 import * as bankAccount from '../bank-account/bank-account';
+import { anyInput } from './helpers';
 
 // A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 300;
@@ -16,47 +17,6 @@ const knownCardTypes = [
   'Discover',
   'Diners Club',
 ];
-
-// Very long inputs made of digits and the separators people type
-const longInput = fc
-  .array(fc.constantFrom('0', '1', '4', '9', ' ', '-', '.', 'x'), {
-    minLength: 200,
-    maxLength: 3000,
-  })
-  .map((chars) => chars.join(''));
-
-const anyInput: fc.Arbitrary<string | number> = fc.oneof(
-  fc.string(),
-  fc.string({ unit: 'binary' }),
-  fc.string({ unit: 'grapheme' }),
-  fc.constantFrom(
-    '',
-    ' ',
-    '   ',
-    '\t',
-    '\n',
-    '\r\n',
-    ' ',
-    '​',
-    '٣٤٥', // Arabic-Indic digits
-    '４１１１', // full-width digits
-    '4111 1111 1111 1111',
-    '4111-1111-1111-1111',
-    '021000021',
-  ),
-  fc.integer(),
-  fc.double(),
-  fc.constantFrom(
-    NaN,
-    Infinity,
-    -Infinity,
-    -0,
-    Number.MAX_VALUE,
-    Number.MIN_VALUE,
-    Number.MAX_SAFE_INTEGER,
-  ),
-  longInput,
-);
 
 const cardTypeInput: fc.Arbitrary<string | undefined> = fc.oneof(
   fc.constantFrom(...knownCardTypes),
