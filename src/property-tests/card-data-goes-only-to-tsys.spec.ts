@@ -11,7 +11,7 @@ import * as creditCard from '../credit-card/credit-card';
 import { cleanInput } from '../utils/parsing';
 import {
   checkValue,
-  digitsArb,
+  cvvArbFor,
   fakeTsysLibrary,
   makeTestKeyPair,
   testCardNumbers,
@@ -37,12 +37,6 @@ const cardInputArb = fc.oneof(
     .constantFrom(...testCardNumbers)
     .map((card) => card.replace(/(\d{4})(?=\d)/g, '$1-')),
 );
-
-// The CVV length has to match the card type, or validate stops the call
-function cvvArbFor(cardNumber: string) {
-  const isAmex = /^3[47]/.test(cleanInput(cardNumber));
-  return isAmex ? digitsArb(4, 4) : digitsArb(3, 3);
-}
 
 const cardDetailsArb = cardInputArb.chain((card) =>
   fc.record({
@@ -133,9 +127,6 @@ describe('property: card data goes only to TSYS', () => {
               ]);
               // No beacon, image or XMLHttpRequest sends anything
               sideChannels.forEach((spy) => expect(spy).not.toHaveBeenCalled());
-              const noSideChannel = sideChannels.every(
-                (spy) => spy.calls.count() === 0,
-              );
 
               // Loading the library sends no card data at all
               const [, libraryRequest] = calls[0];
@@ -154,7 +145,6 @@ describe('property: card data goes only to TSYS', () => {
 
               return (
                 response.tsepToken === 'test-token' &&
-                noSideChannel &&
                 libraryClean &&
                 tokenRequest.method === 'POST' &&
                 noPlainNumber &&

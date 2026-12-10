@@ -2,9 +2,10 @@
 // For any run of public calls (validate, errors, card and bank encrypt, with
 // TSYS and CCP passing, failing, erroring or unreachable), nothing is written
 // to localStorage, sessionStorage, cookies, a new global or the value of any
-// window property, the module state
-// the library keeps between calls holds no card or bank data, and nothing
-// with card or bank data in it goes to the console.
+// window property, the module state tsys.ts keeps between calls (_env,
+// _deviceId and _manifest) holds no card or bank data, and nothing with card
+// or bank data in it goes to the console. Only the TSYS module state is
+// checked here, not the CCP module or any other module.
 // No live calls: fetch-mock answers with a fake TSYS library and a test key.
 import * as fc from 'fast-check';
 import * as fetchMock from 'fetch-mock';
@@ -14,6 +15,8 @@ import * as ccp from '../payment-providers/ccp/ccp';
 import * as tsys from '../payment-providers/tsys/tsys';
 import { cleanInput } from '../utils/parsing';
 import {
+  ccpStagingKeyUri,
+  cvvArbFor,
   digitsArb,
   fakeTsysLibrary,
   makeTestKeyPair,
@@ -29,9 +32,6 @@ import {
 const NUM_RUNS = 50;
 const TIMEOUT = 120000;
 
-const stagingKeyUri =
-  'https://ccp-stage-aws.cru.org/api/v1/rest/client-encryption-keys/current';
-
 const consoleMethods: (keyof Console)[] = [
   'log',
   'info',
@@ -45,7 +45,7 @@ const cardStepArb = fc.constantFrom(...testCardNumbers).chain((card) =>
   fc.record({
     kind: fc.constantFrom('validateCard', 'encryptCard'),
     card: fc.constant(card),
-    cvv: /^3[47]/.test(card) ? digitsArb(4, 4) : digitsArb(3, 3),
+    cvv: cvvArbFor(card),
     month: fc.integer({ min: 1, max: 12 }),
     year: fc.integer({ min: 2016, max: 2040 }),
     tsys: fc.constantFrom('pass', 'fail', 'serverError', 'networkError'),
@@ -55,7 +55,9 @@ const cardStepArb = fc.constantFrom(...testCardNumbers).chain((card) =>
 const bankStepArb = fc.record({
   kind: fc.constantFrom('validateBank', 'encryptBank'),
   routing: fc.constantFrom('021000021', '267084131', '123456789'),
-  account: digitsArb(2, 17),
+  // At least 10 digits, so a match in window text (script URLs, timestamps)
+  // is a real leak and not chance. Still a valid length (2 to 17 digits).
+  account: digitsArb(10, 17),
   ccp: fc.constantFrom('key', 'backupKey', 'noKey'),
 });
 
@@ -200,10 +202,10 @@ describe('property: card and bank data is never stored or logged', () => {
     }
     fetchMock.restore();
     if (step.ccp === 'key') {
-      fetchMock.once(stagingKeyUri, ccpKey.publicKey);
+      fetchMock.once(ccpStagingKeyUri, ccpKey.publicKey);
       bankAccount.init('staging');
     } else {
-      fetchMock.once(stagingKeyUri, 500);
+      fetchMock.once(ccpStagingKeyUri, 500);
       bankAccount.init(
         'staging',
         step.ccp === 'backupKey' ? ccpKey.publicKey : undefined,
@@ -222,10 +224,7 @@ describe('property: card and bank data is never stored or logged', () => {
           `${`0${step.month}`.slice(-2)}/${step.year}`,
         );
       } else {
-        // Short account numbers can show up inside other text by chance
-        if (step.account.length >= 6) {
-          secrets.push(step.account);
-        }
+        secrets.push(step.account);
       }
     });
     return secrets;
@@ -263,17 +262,13 @@ describe('property: card and bank data is never stored or logged', () => {
                   secret.length >= 6 && windowText.indexOf(secret) !== -1,
               );
               expect(inWindow).toEqual([]);
-              return (
-                after.local.join() === before.local.join() &&
-                after.session.join() === before.session.join() &&
-                after.cookie === before.cookie &&
-                after.globals.join() === before.globals.join() &&
-                inWindow.length === 0 &&
-                secrets.every(
-                  (secret) =>
-                    logged.indexOf(secret) === -1 &&
-                    moduleState.indexOf(secret) === -1,
-                )
+              // Storage, cookies, globals and window text are checked by the
+              // expects above, which fail the spec. The console and module
+              // state are checked here, which fails the property.
+              return secrets.every(
+                (secret) =>
+                  logged.indexOf(secret) === -1 &&
+                  moduleState.indexOf(secret) === -1,
               );
             },
           );

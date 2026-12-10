@@ -5,41 +5,29 @@
 // the library falls back to a backup key we made for this test.
 import * as fc from 'fast-check';
 import * as fetchMock from 'fetch-mock';
-import { JSEncrypt } from 'jsencrypt';
 import * as bankAccount from '../bank-account/bank-account';
 import * as ccp from '../payment-providers/ccp/ccp';
 import { cleanInput } from '../utils/parsing';
-import { checkError, checkValue } from './helpers';
+import {
+  ccpStagingKeyUri,
+  checkError,
+  checkValue,
+  digitsArb,
+  makeTestKeyPair,
+  TestKeyPair,
+} from './helpers';
 
 // A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 200;
 const TIMEOUT = 30000;
-
-const stagingKeyUri =
-  'https://ccp-stage-aws.cru.org/api/v1/rest/client-encryption-keys/current';
 
 // Shorter numbers can turn up inside random base64 by chance, so the
 // "does not contain" check only runs from this length up. Every length is
 // still checked by decrypting.
 const MIN_LENGTH_FOR_SUBSTRING_CHECK = 8;
 
-const digitArb = fc.constantFrom(
-  '0',
-  '1',
-  '2',
-  '3',
-  '4',
-  '5',
-  '6',
-  '7',
-  '8',
-  '9',
-);
-
 // Made-up account numbers of every valid length (2 to 17 digits)
-const plainAccountArb = fc
-  .array(digitArb, { minLength: 2, maxLength: 17 })
-  .map((digits) => digits.join(''));
+const plainAccountArb = digitsArb(2, 17);
 
 // The same numbers as a donor might type them, plus whole numbers
 const accountInputArb: fc.Arbitrary<string | number> = fc.oneof(
@@ -49,30 +37,16 @@ const accountInputArb: fc.Arbitrary<string | number> = fc.oneof(
   fc.integer({ min: 10, max: Number.MAX_SAFE_INTEGER }),
 );
 
-// The key pair parts of jsencrypt that src/payment-providers/declarations.d.ts
-// leaves out. They exist in jsencrypt 3.1.0; only this test uses them.
-interface TestKeyPair {
-  getPublicKey(): string;
-  getPrivateKey(): string;
-  setPrivateKey(key: string): void;
-  decrypt(value: string): string | false;
-}
-
 describe('property: bank numbers leave only encrypted', () => {
-  let publicKey: string;
-  let decryptor: TestKeyPair;
+  let backupKey: TestKeyPair;
 
   beforeAll(() => {
-    // A throwaway 1024-bit key pair (the jsencrypt default) made for this test only
-    const keyPair = new JSEncrypt() as unknown as TestKeyPair;
-    publicKey = keyPair.getPublicKey();
-    decryptor = new JSEncrypt() as unknown as TestKeyPair;
-    decryptor.setPrivateKey(keyPair.getPrivateKey());
+    backupKey = makeTestKeyPair();
   }, TIMEOUT);
 
   beforeEach(() => {
-    fetchMock.once(stagingKeyUri, 500);
-    ccp.init('staging', publicKey);
+    fetchMock.once(ccpStagingKeyUri, 500);
+    ccp.init('staging', backupKey.publicKey);
   });
 
   afterEach(() => {
@@ -98,7 +72,7 @@ describe('property: bank numbers leave only encrypted', () => {
               encrypted !== String(input) &&
               isBase64 &&
               hidesPlain &&
-              decryptor.decrypt(encrypted) === plain
+              backupKey.decrypt(encrypted) === plain
             );
           });
         }),
@@ -112,12 +86,7 @@ describe('property: bank numbers leave only encrypted', () => {
     'never puts the account number in the error for an invalid number',
     (done) => {
       // One digit is too short, 18 to 30 digits is too long
-      const invalidAccountArb = fc.oneof(
-        digitArb,
-        fc
-          .array(digitArb, { minLength: 18, maxLength: 30 })
-          .map((digits) => digits.join('')),
-      );
+      const invalidAccountArb = fc.oneof(digitsArb(1, 1), digitsArb(18, 30));
       fc.assert(
         fc.asyncProperty(invalidAccountArb, (input) =>
           checkError(bankAccount.encrypt(input), (error) => {

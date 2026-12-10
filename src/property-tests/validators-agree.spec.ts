@@ -12,15 +12,11 @@ import 'rxjs/add/observable/of';
 import * as bankAccount from '../bank-account/bank-account';
 import * as creditCard from '../credit-card/credit-card';
 import * as tsys from '../payment-providers/tsys/tsys';
-import { anyInput, digitsArb, testCardNumbers } from './helpers';
+import { anyInput, digitsArb, testCardNumbers, testPublicKey } from './helpers';
 
 // A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 300;
 const TIMEOUT = 60000;
-
-// Test RSA public key, the same one tsys.spec.ts uses
-const validKey =
-  '-----BEGIN PUBLIC KEY-----MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCH+HoBX8drfBn88Z49gYnK7Z9FVbbBg76lXHfoEUSPHLuzQ9ws4fR3PzDcKO3VIb6/9g3VBfFvMLrdimAGRwqmm4kk/JnnDFWF/HBVmncRTtDkNPuEN15+XJSB8RcvUVQ7s8gkutCU/w2ZXzI5+7XpEyX08Ao7f2IKuncBQmDQJwIDAQAB-----END PUBLIC KEY-----';
 
 // Random input almost never passes the first check, so mix in values that
 // pass some or all of the checks: test numbers, the same numbers with one
@@ -129,7 +125,7 @@ describe('property: encrypt refuses exactly what validate rejects', () => {
       jasmine.clock().install();
       jasmine.clock().mockDate(new Date(2015, 3, 1)); // Apr 01 2015
       spyOn(tsys, '_fetchTsysData').and.returnValue(
-        Observable.of({ url: '<url>', key: validKey, keyId: '<keyId>' }),
+        Observable.of({ url: '<url>', key: testPublicKey, keyId: '<keyId>' }),
       );
       spyOn(tsys, '_makeRequest').and.returnValue(
         Observable.of({ status: 'PASS', tsepToken: 'test-token' }),

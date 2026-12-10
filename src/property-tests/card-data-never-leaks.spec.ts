@@ -9,15 +9,16 @@ import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import * as creditCard from '../credit-card/credit-card';
 import * as tsys from '../payment-providers/tsys/tsys';
-import { checkError, testCardNumbers } from './helpers';
+import {
+  checkError,
+  digitsArb,
+  testCardNumbers,
+  testPublicKey,
+} from './helpers';
 
 // A failure prints a seed and path. helpers.ts says how to replay it.
 const NUM_RUNS = 200;
 const TIMEOUT = 30000;
-
-// Test RSA public key, the same one tsys.spec.ts uses
-const validKey =
-  '-----BEGIN PUBLIC KEY-----MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCH+HoBX8drfBn88Z49gYnK7Z9FVbbBg76lXHfoEUSPHLuzQ9ws4fR3PzDcKO3VIb6/9g3VBfFvMLrdimAGRwqmm4kk/JnnDFWF/HBVmncRTtDkNPuEN15+XJSB8RcvUVQ7s8gkutCU/w2ZXzI5+7XpEyX08Ao7f2IKuncBQmDQJwIDAQAB-----END PUBLIC KEY-----';
 
 interface TsysError {
   message: string;
@@ -26,12 +27,7 @@ interface TsysError {
 
 const cardNumberArb = fc.constantFrom(...testCardNumbers);
 
-const cvvArb = fc
-  .array(fc.constantFrom('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'), {
-    minLength: 3,
-    maxLength: 4,
-  })
-  .map((digits) => digits.join(''));
+const cvvArb = digitsArb(3, 4);
 
 const httpErrorStatusArb = fc.integer({ min: 400, max: 599 });
 
@@ -206,7 +202,7 @@ describe('property: card data never leaks', () => {
 
     beforeEach(() => {
       fetchTsysData = spyOn(tsys, '_fetchTsysData').and.returnValue(
-        Observable.of({ url: '<url>', key: validKey, keyId: '<keyId>' }),
+        Observable.of({ url: '<url>', key: testPublicKey, keyId: '<keyId>' }),
       );
       tsys.init('staging', '<deviceId>', '<manifest>');
     });

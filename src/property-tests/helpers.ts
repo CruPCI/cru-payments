@@ -11,6 +11,7 @@ import * as fc from 'fast-check';
 import { JSEncrypt } from 'jsencrypt';
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/operator/toPromise';
+import { cleanInput } from '../utils/parsing';
 
 // Well-known test card numbers, not real cards. Each passes the Luhn check.
 export const testCardNumbers = [
@@ -88,6 +89,13 @@ export function digitsArb(minLength: number, maxLength: number) {
     .map((digits) => digits.join(''));
 }
 
+// A CVV of the length the card type needs (4 digits for Amex, else 3), so
+// validate does not stop the call
+export function cvvArbFor(cardNumber: string) {
+  const isAmex = /^3[47]/.test(cleanInput(cardNumber));
+  return isAmex ? digitsArb(4, 4) : digitsArb(3, 3);
+}
+
 // Everything in value as text, so a spec can search it for card or bank data.
 // JSON.stringify drops an Error's message, so Errors are written out by hand.
 export function textOf(value: unknown): string {
@@ -128,6 +136,15 @@ export function makeTestKeyPair(): TestKeyPair {
     decrypt: (value: string) => decryptor.decrypt(value),
   };
 }
+
+// Test RSA public key, the same one tsys.spec.ts uses. Fixed, so the specs
+// that only need a valid key do not make one each run.
+export const testPublicKey =
+  '-----BEGIN PUBLIC KEY-----MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCH+HoBX8drfBn88Z49gYnK7Z9FVbbBg76lXHfoEUSPHLuzQ9ws4fR3PzDcKO3VIb6/9g3VBfFvMLrdimAGRwqmm4kk/JnnDFWF/HBVmncRTtDkNPuEN15+XJSB8RcvUVQ7s8gkutCU/w2ZXzI5+7XpEyX08Ao7f2IKuncBQmDQJwIDAQAB-----END PUBLIC KEY-----';
+
+// The URL ccp.ts fetches the CCP staging key from
+export const ccpStagingKeyUri =
+  'https://ccp-stage-aws.cru.org/api/v1/rest/client-encryption-keys/current';
 
 // The hosts tsys.ts loads the TSYS library from
 const tsysHosts: { [env: string]: string } = {
