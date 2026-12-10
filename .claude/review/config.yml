@@ -55,6 +55,10 @@ risk:
         tier: critical,
       }
     - { glob: '.claude/settings.json', points: 2, tier: high }
+    # Agent guides, skills and code owners decide what agents do and who must approve
+    - { glob: '**/CLAUDE.md', points: 2, tier: high }
+    - { glob: '.claude/skills/**', points: 2, tier: high }
+    - { glob: '.github/CODEOWNERS', points: 3, tier: critical }
     - { glob: '.husky/**', points: 2, tier: high }
     - { glob: 'eslint.config.*', points: 2, tier: high }
     - { glob: '.eslintrc*', points: 2, tier: high }

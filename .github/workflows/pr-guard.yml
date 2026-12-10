@@ -25,7 +25,9 @@ jobs:
       require-work-item: ${{ github.event.pull_request.user.type != 'Bot' }}
       # Lines here do not count toward the PR size. This list replaces the action's default
       # (lockfiles, dist/, snapshots), so the one that applies here is repeated. The second
-      # is the outcomes file /agent-review:address adds to a PR.
+      # holds the spec and plan /spec writes for each ticket. The third is the outcomes file
+      # /agent-review:address adds to a PR.
       size-ignore: |
         yarn.lock
+        /docs/superpowers/
         /.claude/review/learnings/feedback/
