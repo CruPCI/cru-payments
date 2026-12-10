@@ -45,7 +45,7 @@ Raw card numbers, CVVs and expiry dates pass through `src/credit-card/` and `src
 
 ## Conventions
 
-- Tests sit next to the file they test as `name.spec.ts` (Jasmine). `fetch-mock` stubs CCP calls.
+- Tests sit next to the file they test as `name.spec.ts` (Jasmine). `fetch-mock` stubs CCP calls. The one exception is `src/property-tests/`: `fast-check` property tests that cover several modules at once, with their shared test-only helpers in `helpers.ts` there.
 - Exports that exist only for tests start with `_` (like `_clear` and `_ccpKeyObservable` in `ccp.ts`).
 - `encrypt` functions return an rxjs 5 Observable, and errors come out on its error channel. Bank account and validation errors are strings. TSYS errors are `{ message, data }` objects, and TSYS response bodies go through `redactCvv2` before they reach `data`. Keep each error's shape, since the apps read it.
 - The public API is what `src/index.ts`, `src/credit-card/credit-card.ts` and `src/bank-account/bank-account.ts` export, plus the `cruPayments` global and the bundle names. The apps above depend on it. Removing or renaming any of it, or changing what a function returns or throws, is a breaking change and needs a major version. Keep README.md in step with it.
