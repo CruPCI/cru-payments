@@ -214,6 +214,107 @@ FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/
       ccp._clear();
     });
 
+    const accountNumbers = ['12345678', '87654321', '11112222'];
+
+    // Encrypt each made-up account number, one after another. Every encrypt
+    // must succeed.
+    const encryptAllExpectingValues = (
+      done: DoneFn,
+      check: (results: string[]) => void,
+    ) => {
+      const results: string[] = [];
+      const next = (i: number) => {
+        if (i === accountNumbers.length) {
+          check(results);
+          done();
+          return;
+        }
+        ccp.encrypt(accountNumbers[i]).subscribe(
+          (value) => {
+            results.push(<string>value);
+            next(i + 1);
+          },
+          (error) => {
+            fail(`encrypt ${i + 1} should not have errored: ${error}`);
+            done();
+          },
+        );
+      };
+      next(0);
+    };
+
+    // Encrypt each made-up account number, one after another. Every encrypt
+    // must error.
+    const encryptAllExpectingErrors = (
+      done: DoneFn,
+      check: (errors: string[]) => void,
+    ) => {
+      const errors: string[] = [];
+      const next = (i: number) => {
+        if (i === accountNumbers.length) {
+          check(errors);
+          done();
+          return;
+        }
+        ccp.encrypt(accountNumbers[i]).subscribe(
+          (value) => {
+            fail(`encrypt ${i + 1} should have errored, got: ${value}`);
+            done();
+          },
+          (error) => {
+            errors.push(error);
+            next(i + 1);
+          },
+        );
+      };
+      next(0);
+    };
+
+    const expectBackupKeyOnly = (results: string[]) => {
+      expect(results.length).toBe(3);
+      results.forEach((result, i) => {
+        expect(backupKey.decrypt(result)).toEqual(accountNumbers[i]);
+        expect(ccpKey.decrypt(result)).not.toEqual(accountNumbers[i]);
+        expect(otherCcpKey.decrypt(result)).not.toEqual(accountNumbers[i]);
+      });
+    };
+
+    it('uses the backup key for three encrypts in a row when CCP answers 500', (done) => {
+      fetchMock.mock(stagingKeyUri, 500);
+      ccp.init('staging', backupKey.getPublicKey());
+      encryptAllExpectingValues(done, expectBackupKeyOnly);
+    });
+
+    it('uses the backup key for three encrypts in a row when the fetch throws', (done) => {
+      fetchMock.mock(stagingKeyUri, {
+        throws: new TypeError('Failed to fetch'),
+      });
+      ccp.init('staging', backupKey.getPublicKey());
+      encryptAllExpectingValues(done, expectBackupKeyOnly);
+    });
+
+    it('fails three encrypts in a row when CCP sends a bad key and no backup key was given', (done) => {
+      fetchMock.mock(stagingKeyUri, 'not a key');
+      ccp.init('staging');
+      encryptAllExpectingErrors(done, (errors) => {
+        expect(errors).toEqual([
+          'Error encrypting bank account number',
+          'Error encrypting bank account number',
+          'Error encrypting bank account number',
+        ]);
+      });
+    });
+
+    it('fails three encrypts in a row with the same message when CCP answers 500 and no backup key was given', (done) => {
+      fetchMock.mock(stagingKeyUri, 500);
+      ccp.init('staging');
+      encryptAllExpectingErrors(done, (errors) => {
+        const message =
+          'There was an error retrieving the key from CCP and no backup key was provided: Internal Server Error';
+        expect(errors).toEqual([message, message, message]);
+      });
+    });
+
     it('waits for a key fetch still in flight, then encrypts with the CCP key', (done) => {
       let sendKey: (body: string) => void;
       fetchMock.once(
@@ -328,31 +429,37 @@ FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/
     });
 
     it('_ccpKeyObservable gives the key from the latest init, even when the first answer arrives last', (done) => {
+      let sendFirstKey: (body: string) => void;
       fetchMock
         .once(
           stagingKeyUri,
-          new Promise<string>((resolve) =>
-            setTimeout(() => resolve('<first key>'), 100),
-          ),
+          new Promise<string>((resolve) => {
+            sendFirstKey = resolve;
+          }),
         )
         .once(stagingKeyUri, '<second key>');
       ccp.init('staging', '<backup key>');
       const firstObservable = ccp._ccpKeyObservable;
       ccp.init('staging', '<backup key>');
       expect(ccp._ccpKeyObservable).not.toBe(firstObservable);
-      // Wait until the first answer has arrived too
-      setTimeout(() => {
-        ccp._ccpKeyObservable.subscribe(
-          (key) => {
-            expect(key).toEqual('<second key>');
+
+      const onError = (error: string) => {
+        fail(`should not have errored: ${error}`);
+        done();
+      };
+      // Before the first answer arrives
+      ccp._ccpKeyObservable.subscribe((keyBefore) => {
+        expect(keyBefore).toEqual('<second key>');
+        sendFirstKey('<first key>');
+        // Once the first init's key is read, the latest init must still win
+        firstObservable.subscribe((firstKey) => {
+          expect(firstKey).toEqual('<first key>');
+          ccp._ccpKeyObservable.subscribe((keyAfter) => {
+            expect(keyAfter).toEqual('<second key>');
             done();
-          },
-          (error) => {
-            fail(`should not have errored: ${error}`);
-            done();
-          },
-        );
-      }, 200);
+          }, onError);
+        }, onError);
+      }, onError);
     });
 
     it('encrypts with the key from the latest init, not the earlier one', (done) => {
@@ -402,6 +509,16 @@ FPqri0cb2JZfXJ/DgYSF6vUpwmJG8wVQZKjeGcjDOL5UlsuusFncCzWBQ7RKNUSesmQRMSGkVb1/
         fetchMock.mock(stagingKeyUri, {
           throws: new TypeError('Failed to fetch'),
         });
+        ccp.init('staging');
+        setTimeout(() => {
+          expect(rejections).toBe(0);
+          done();
+        }, 300);
+      });
+
+      it('reports no unhandled rejection when init is called twice in a row, the first fetch fails, and nothing subscribes', (done) => {
+        fetchMock.mock(stagingKeyUri, 500);
+        ccp.init('staging');
         ccp.init('staging');
         setTimeout(() => {
           expect(rejections).toBe(0);
