@@ -83,10 +83,12 @@ quietly use the backup key. Fixing it also lets a new safety test pass.
     example, the donor pays by card), the browser reports no new background
     error. Today it reports none, and that must stay true.
 
-Criteria 1, 2, 6 and 9 fail today and prove the fix. Criteria 3, 4, 5, 7, 8,
-10 and 11 already hold today. They are there to make sure the fix doesn't
-break anything. In criterion 3, the "only once" part guards against a fix
-that downloads the key on every encrypt.
+Criteria 1, 2, 3, 6 and 9 fail today and prove the fix. Criterion 3 fails
+today because the later encrypts break, and its "only once" part guards
+against a fix that downloads the key on every encrypt. Criteria 4, 5, 7, 10
+and 11 already hold today. They make sure the fix doesn't break anything.
+Criterion 8 holds today for a bad backup key, but fails today for a bad key
+sent by CCP, because the later encrypts break first.
 
 Risky: yes
 
