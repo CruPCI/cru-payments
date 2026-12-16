@@ -27,7 +27,7 @@ module.exports = {
   },
   devtool: 'source-map',
   devServer: {
-    port: 3000, // Whitelisted for TSYS staging
+    port: 3000, // Same port as yarn start; TSYS staging does not allow this origin (see EP-2341)
     server: 'https',
     allowedHosts: ['localhost.cru.org'],
     headers: cardPageHeaders,
