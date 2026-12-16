@@ -1,21 +1,5 @@
-// Dev-only hand test for the card page's test-token button (EP-2341).
-//
-// Opens the local card page (https://localhost.cru.org:3000/card/v1/) in a
-// visible Chrome window driven by puppeteer-core. TSYS staging only answers
-// requests whose Referer is Give Site's stage site, so this window rewrites
-// the Referer to TSYS_REFERRER, but only on requests to stagegw.transnox.com.
-// Every other request (the card page itself, the TSYS manifest) keeps its
-// real Referer.
-//
-// This file is never loaded by the card page or the npm bundles (.npmignore
-// leaves out the karma folder). The window accepts self-signed certificates,
-// so use it only for this test.
-//
-// Usage: with `yarn start:card-page` running,
-//   export TSYS_REFERRER=https://give-stage2.cru.org/
-//   yarn card-page:chrome
-//
-// Chrome binary: CHROME_BIN if set, otherwise the system-installed stable Chrome.
+// Dev-only (EP-2341): TSYS staging answers only Give stage's Referer, so this Chrome sets it on TSYS requests alone.
+// It accepts self-signed certs, so use it only for this hand test; .npmignore keeps karma/ out of the package.
 
 const CARD_PAGE_URL = 'https://localhost.cru.org:3000/card/v1/';
 const TSYS_HOST = 'stagegw.transnox.com';

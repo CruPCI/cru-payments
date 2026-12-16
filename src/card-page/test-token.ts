@@ -1,9 +1,5 @@
-// TEST ONLY (EP-2341). This button proves the card page can get a real token
-// from TSYS staging. It sends only the TSYS test card, never anything typed in,
-// and EP-2342 removes it when the real card form goes in.
-//
-// PCI: no console output here, nothing is stored, and nothing from an error is
-// ever shown on the page.
+// TEST ONLY (EP-2341): proves the page can get a real TSYS staging token using only the test card.
+// EP-2342 removes it. PCI: no console output, no storage, and no error detail on the page.
 import { init, encrypt } from '../credit-card/credit-card';
 
 const MANIFEST_URL = 'https://give-stage2.cru.org/cortex/tsys/manifest';

@@ -1,9 +1,6 @@
-// Serves the card page locally at https://localhost.cru.org:3000/card/v1/.
-// Wiring only: every header value lives in src/card-page/headers.ts.
-// This config does not change the npm bundles built by webpack.config.js.
+// Local card page server only; the npm bundles come from webpack.config.js, header values from headers.ts.
 const path = require('path');
-// A plain require() of a .ts file needs Node's built-in type stripping (Node 24,
-// see .tool-versions), so headers.ts must use erasable TypeScript syntax only.
+// Works only through Node 24's type stripping (.tool-versions), so headers.ts must stay erasable syntax.
 const { cardPageHeaders } = require('./src/card-page/headers.ts');
 
 module.exports = {

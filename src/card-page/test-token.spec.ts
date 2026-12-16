@@ -45,8 +45,7 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-// Waits until there is an answer and the button works again, or about maxMs.
-// Expectations then say what broke.
+// Waits for an answer and an enabled button, up to about maxMs.
 async function waitForDone(page: Page, maxMs = 2000): Promise<void> {
   for (
     let i = 0;
@@ -84,7 +83,6 @@ describe('test token button', () => {
     fetchMock.restore();
   });
 
-  // The button file never writes to the console, on any path.
   function expectQuiet(): void {
     consoleSpies.forEach((spy) => expect(spy).not.toHaveBeenCalled());
   }
@@ -428,9 +426,7 @@ describe('test token button', () => {
     });
   });
 
-  // Real network calls to Give Site stage and TSYS staging; needs the Referer
-  // configured in karma.conf.js. Nothing is mocked here, so this is the suite's
-  // proof that the button gets a real token (criterion 10).
+  // Unmocked: calls Give stage and TSYS staging for real, with the Referer from karma.conf.js.
   describe('perform live test', () => {
     it('gets a real token from TSYS staging when the button is clicked', async () => {
       (fetchMock as unknown as { _unMock: () => void })._unMock();
@@ -449,6 +445,6 @@ describe('test token button', () => {
       expect(page.button.disabled).toBe(false);
       expect(main.textContent).toBe('Cru card page, v1');
       expectQuiet();
-    }, 10000); // Give TSYS 10s to respond
+    }, 10000);
   });
 });
