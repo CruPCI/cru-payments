@@ -6,3 +6,4 @@ node_modules
 /.claude/review/index/
 /.claude/review/learnings/pending/
 /.claude/review/learnings/findings.json
+card-page-dist

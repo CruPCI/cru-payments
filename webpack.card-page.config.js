@@ -2,6 +2,8 @@
 // Wiring only: every header value lives in src/card-page/headers.ts.
 // This config does not change the npm bundles built by webpack.config.js.
 const path = require('path');
+// A plain require() of a .ts file needs Node's built-in type stripping (Node 24,
+// see .tool-versions), so headers.ts must use erasable TypeScript syntax only.
 const { cardPageHeaders } = require('./src/card-page/headers.ts');
 
 module.exports = {

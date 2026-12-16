@@ -1,4 +1,4 @@
-export const CARD_PAGE_TEXT = 'Cru card page, v1';
+const CARD_PAGE_TEXT = 'Cru card page, v1';
 
 export function showCardPage(doc: Document): void {
   const target = doc.getElementById('card-page');
