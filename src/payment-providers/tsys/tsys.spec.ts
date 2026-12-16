@@ -442,6 +442,22 @@ describe('tsys', () => {
       );
     });
 
+    it('should handle an error when TSYS status is FAIL even with a token', (done) => {
+      spyOn(tsys, '_makeRequest').and.returnValue(
+        Observable.of({ status: 'FAIL', tsepToken: 'aNWEmSu7RRF1000' }),
+      );
+      tsys.encrypt('4111111111111111', '123', 12, 2015).subscribe(
+        () => done.fail('should have thrown an error'),
+        (error: TsysError) => {
+          expect(error).toEqual({
+            message: 'Tokenization error',
+            data: { status: 'FAIL', tsepToken: 'aNWEmSu7RRF1000' },
+          });
+          done();
+        },
+      );
+    });
+
     it('should redact cvv2 from the body of a tokenization server error', (done) => {
       fetchMock.once(
         '<url>/generateTsepToken',
