@@ -6,15 +6,16 @@ Cru Payments is a small browser library published to npm as `@cruglobal/cru-paym
 
 TypeScript 4, webpack 4 (three UMD bundles in `dist/`: `cru-payments.js`, `cru-payments-cc.js`, `cru-payments-ba.js`), rxjs 5, jsencrypt, Karma with Jasmine in headless Chrome. Node and Yarn 1 versions are in `.tool-versions`. Use Yarn, never npm.
 
-| Task            | Command                                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Install         | `yarn install --frozen-lockfile`                                                                                                            |
-| Test everything | `TSYS_REFERRER=https://give-stage2.cru.org/ yarn test`                                                                                      |
-| Lint            | `yarn lint`, `yarn format:check`                                                                                                            |
-| Typecheck       | `yarn typecheck`                                                                                                                            |
-| Build           | `yarn build`                                                                                                                                |
-| Dev server      | `yarn start` (serves the bundles on port 3000, which TSYS allows)                                                                           |
-| Card page       | `yarn start:card-page` (https://localhost.cru.org:3000/card/v1/, also port 3000, so run one at a time; see `docs/card-page-local-setup.md`) |
+| Task                 | Command                                                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install              | `yarn install --frozen-lockfile`                                                                                                            |
+| Test everything      | `TSYS_REFERRER=https://give-stage2.cru.org/ yarn test`                                                                                      |
+| Lint                 | `yarn lint`, `yarn format:check`                                                                                                            |
+| Typecheck            | `yarn typecheck`                                                                                                                            |
+| Build                | `yarn build`                                                                                                                                |
+| Dev server           | `yarn start` (serves the bundles on port 3000, which TSYS allows)                                                                           |
+| Card page            | `yarn start:card-page` (https://localhost.cru.org:3000/card/v1/, also port 3000, so run one at a time; see `docs/card-page-local-setup.md`) |
+| Card page token test | `yarn card-page:chrome` (with `yarn start:card-page` running and `TSYS_REFERRER` set; see `docs/card-page-local-setup.md`)                  |
 
 There is no way to run one test file. The whole suite takes a few seconds, so run all of it.
 
