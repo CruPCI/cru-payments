@@ -39,6 +39,7 @@ describe('card page headers', () => {
       'connect-src': [
         'https://gateway.transit-pass.com',
         'https://stagegw.transnox.com',
+        'https://give-stage2.cru.org',
       ],
       'style-src': ["'self'"],
       'font-src': ["'self'"],
