@@ -45,12 +45,12 @@ function wait(ms: number): Promise<void> {
   });
 }
 
-// Waits until there is an answer and the button works again, or about 1s.
+// Waits until there is an answer and the button works again, or about maxMs.
 // Expectations then say what broke.
-async function waitForDone(page: Page): Promise<void> {
+async function waitForDone(page: Page, maxMs = 300): Promise<void> {
   for (
     let i = 0;
-    i < 50 && (page.button.disabled || !page.result.textContent);
+    i < maxMs / 20 && (page.button.disabled || !page.result.textContent);
     i++
   ) {
     await wait(20);
@@ -412,5 +412,28 @@ describe('test token button', () => {
       expect(page.doc.body.textContent).not.toContain('SECRET-MARKER');
       expect(encryptSpy).not.toHaveBeenCalled();
     });
+  });
+
+  // Real network calls to Give Site stage and TSYS staging; needs the Referer
+  // configured in karma.conf.js. Nothing is mocked here, so this is the suite's
+  // proof that the button gets a real token (criterion 10).
+  describe('perform live test', () => {
+    it('gets a real token from TSYS staging when the button is clicked', async () => {
+      (fetchMock as unknown as { _unMock: () => void })._unMock();
+      const page = buildPage();
+      const main = page.doc.createElement('main');
+      main.id = 'card-page';
+      page.doc.body.insertBefore(main, page.button);
+
+      showCardPage(page.doc);
+      page.button.click();
+      expect(page.button.disabled).toBe(true);
+      await waitForDone(page, 9000);
+
+      expect(page.result.textContent).toMatch(/^[A-Za-z0-9]{16}$/);
+      expect(page.button.disabled).toBe(false);
+      expect(main.textContent).toBe('Cru card page, v1');
+      expectQuiet();
+    }, 10000); // Give TSYS 10s to respond
   });
 });
