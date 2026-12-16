@@ -58,7 +58,9 @@ Generic baseline. `/agent-review:init` appends the repo-specific concerns; keep 
 ## Cru Payments
 
 This is a small browser library with no server side. Every line in `src/` (except `*.spec.ts`)
-ships to donor browsers on host pages.
+ships to donor browsers on host pages. The one exception is `src/card-page/`: the pay.cru.org
+card page, served by `webpack.card-page.config.js` and kept out of the npm package by
+`.npmignore`. It runs on its own site inside a frame, not on host pages.
 
 - Keep the three layers apart. Field validators (`src/credit-card/card-number/`, `cvv/`,
   `expiry-date/`, `src/bank-account/routing-number/`, `account-number/`) are pure functions.
