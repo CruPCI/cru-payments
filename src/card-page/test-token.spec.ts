@@ -47,7 +47,7 @@ function wait(ms: number): Promise<void> {
 
 // Waits until there is an answer and the button works again, or about maxMs.
 // Expectations then say what broke.
-async function waitForDone(page: Page, maxMs = 300): Promise<void> {
+async function waitForDone(page: Page, maxMs = 2000): Promise<void> {
   for (
     let i = 0;
     i < maxMs / 20 && (page.button.disabled || !page.result.textContent);
@@ -324,6 +324,20 @@ describe('test token button', () => {
 
       expectFailure(page);
     });
+
+    it('shows only the fixed text when encrypt throws right away', async () => {
+      encryptSpy.and.throwError('boom-SECRET-MARKER');
+      const page = buildPage();
+      showTestTokenButton(page.doc);
+
+      page.button.click();
+      await waitForDone(page);
+
+      expect(encryptSpy).toHaveBeenCalledTimes(1);
+      expectFailure(page);
+      expect(page.doc.body.textContent).not.toContain('SECRET-MARKER');
+      expect(page.doc.body.textContent).not.toContain('boom');
+    });
   });
 
   describe('failure getting the manifest', () => {
@@ -431,6 +445,7 @@ describe('test token button', () => {
       await waitForDone(page, 9000);
 
       expect(page.result.textContent).toMatch(/^[A-Za-z0-9]{16}$/);
+      expect(page.result.textContent).not.toBe('4111111111111111');
       expect(page.button.disabled).toBe(false);
       expect(main.textContent).toBe('Cru card page, v1');
       expectQuiet();

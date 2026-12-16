@@ -15,7 +15,9 @@ proves the page's scripts can run under its safety rules.
 
 The page has no card boxes yet. The button always sends the same TSYS test
 card (`4111111111111111`), so a real card can't be sent from it. EP-2342
-removes the button when the real card form goes in. If you ever need a card
+removes the button when the real card form goes in. EP-2342 must land before
+the page goes live on pay.cru.org (EP-2339), so the button never ships there.
+If you ever need a card
 number while working on the page, use test card numbers only.
 
 ## One-time setup
