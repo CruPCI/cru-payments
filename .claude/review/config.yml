@@ -42,6 +42,8 @@ risk:
     - { glob: 'package.json', points: 3, tier: critical }
     - { glob: '.npmignore', points: 3, tier: critical }
     - { glob: 'webpack.config.js', points: 3, tier: critical }
+    # The card page's server and the headers it sends
+    - { glob: 'webpack.card-page.config.js', points: 3, tier: critical }
     - { glob: 'tsconfig.json', points: 2, tier: high }
     - { glob: '.tool-versions', points: 2, tier: high }
     # Live TSYS test setup
@@ -114,9 +116,33 @@ risk:
     - {
         when: config_security_change,
         points: 2,
-        # What ships to npm and how the bundles are built
-        files: [package.json, .npmignore, webpack.config.js],
-        keywords: [files, main, devtool, library, libraryTarget, entry, output],
+        # What ships to npm and how the bundles are built, plus the card page's
+        # server and the headers it sends
+        files:
+          [
+            package.json,
+            .npmignore,
+            webpack.config.js,
+            webpack.card-page.config.js,
+            src/card-page/headers.ts,
+          ],
+        keywords: [
+            files,
+            main,
+            devtool,
+            library,
+            libraryTarget,
+            entry,
+            output,
+            # The card page's security headers
+            headers,
+            Content-Security-Policy,
+            frame-ancestors,
+            script-src,
+            connect-src,
+            Referrer-Policy,
+            X-Content-Type-Options,
+          ],
       }
 
   # Score → risk level + required reviewer.
@@ -163,6 +189,7 @@ agents:
         - '.github/workflows/**'
         - 'package.json'
         - 'webpack.config.js'
+        - 'webpack.card-page.config.js'
         - '.npmignore'
         - 'karma/**'
         - 'karma.conf.js'
@@ -231,6 +258,9 @@ agents:
         - 'src/payment-providers/**'
         - 'src/credit-card/**'
         - 'src/bank-account/**'
+        # The card page donors will type card data into, and its server
+        - 'src/card-page/**'
+        - 'webpack.card-page.config.js'
         - 'package.json'
         - '.npmignore'
         - 'webpack.config.js'
@@ -368,6 +398,8 @@ human_approval:
     - 'tsconfig.json'
     - '.npmignore'
     - '.tool-versions'
+    # The card page's server and the headers it sends
+    - 'webpack.card-page.config.js'
     # Live TSYS test setup
     - 'karma.conf.js'
     - 'karma/**'
