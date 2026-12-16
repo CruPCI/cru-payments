@@ -42,6 +42,8 @@ risk:
     - { glob: 'package.json', points: 3, tier: critical }
     - { glob: '.npmignore', points: 3, tier: critical }
     - { glob: 'webpack.config.js', points: 3, tier: critical }
+    # The card page's server and the headers it sends
+    - { glob: 'webpack.card-page.config.js', points: 3, tier: critical }
     - { glob: 'tsconfig.json', points: 2, tier: high }
     - { glob: '.tool-versions', points: 2, tier: high }
     # Live TSYS test setup
@@ -163,6 +165,7 @@ agents:
         - '.github/workflows/**'
         - 'package.json'
         - 'webpack.config.js'
+        - 'webpack.card-page.config.js'
         - '.npmignore'
         - 'karma/**'
         - 'karma.conf.js'
@@ -368,6 +371,8 @@ human_approval:
     - 'tsconfig.json'
     - '.npmignore'
     - '.tool-versions'
+    # The card page's server and the headers it sends
+    - 'webpack.card-page.config.js'
     # Live TSYS test setup
     - 'karma.conf.js'
     - 'karma/**'
