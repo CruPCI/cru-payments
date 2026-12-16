@@ -4,3 +4,5 @@ coverage
 karma
 .claude
 docs
+src/card-page
+webpack.card-page.config.js

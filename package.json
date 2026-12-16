@@ -5,6 +5,7 @@
   "main": "dist/cru-payments.js",
   "scripts": {
     "start": "webpack serve",
+    "start:card-page": "webpack serve --config webpack.card-page.config.js",
     "build": "webpack --mode production",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
