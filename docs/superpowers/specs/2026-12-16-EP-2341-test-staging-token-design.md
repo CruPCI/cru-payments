@@ -135,28 +135,34 @@ ticket). `https://give-stage2.cru.org/cortex/tsys/manifest` sends
 **Files (expected).**
 
 - `src/card-page/test-token.ts` (new): the test-only button, in its own file
-  so EP-2342 can delete it cleanly. It exports a function, for example
-  `showTestTokenButton(doc: Document): void`, that does nothing if its target
-  element is missing. On click it:
+  so EP-2342 can delete it cleanly. It exports
+  `showTestTokenButton(doc: Document): void` (exact name). It looks up
+  `#test-token-button` and `#test-token-result` in `doc`, and does nothing if
+  either is missing. On click it:
   1. disables the button;
   2. fetches `https://give-stage2.cru.org/cortex/tsys/manifest` to get
      `{ deviceId, manifest }`;
   3. calls the public `init('staging', deviceId, manifest)` and
      `encrypt('4111111111111111', '123', 12, <next year>)` from
      `src/credit-card/credit-card.ts`;
-  4. on success, writes the `tsepToken` into the result element; on any
-     error, writes a fixed short message (for example "Could not get a test
-     token.") and nothing from the error itself;
+  4. on success, sets the result element's text to exactly the `tsepToken`;
+     on any error, sets it to exactly `Could not get a test token.` and
+     nothing from the error itself;
   5. enables the button again.
      A top comment says it is test only and EP-2342 removes it. The test card
      values are literals inside the click handler, not module-level constants
      (CLAUDE.md: no module-level variables that hold card data). Nothing reads
      from the page.
-- `src/card-page/card-page.ts`: also calls the button function at the top
-  level, with the same guard, so Karma's run of every `src/**/*.ts` stays
-  safe.
-- `src/card-page/public/index.html`: add the button's target element and a
-  result element. Put them outside `#card-page`, so `#card-page` still holds
+- `src/card-page/card-page.ts`: the existing export `showCardPage(doc)` also
+  calls `showTestTokenButton(doc)`, after the text step, whether or not
+  `#card-page` exists. The top-level `showCardPage(document)` stays as it is,
+  so Karma's run of every `src/**/*.ts` stays safe (none of the elements
+  exist there). This makes `showCardPage(doc)` the entry point the answer
+  keys use, since it exists today.
+- `src/card-page/public/index.html`: add
+  `<button id="test-token-button" type="button">Get a test token</button>` and
+  an empty `<p id="test-token-result"></p>` (exact ids and button text; the
+  tag for the result may differ). Put them outside `#card-page`, so `#card-page` still holds
   exactly "Cru card page, v1" and the EP-2340 spec still passes as it is. No
   inline script or style.
 - `src/card-page/headers.ts`: add `https://give-stage2.cru.org` to
