@@ -63,7 +63,49 @@ const en: Strings = {
   LOCATION_OF_CODE_OTHER: '3 digit code on back of card',
 };
 
-export const TEXT: { en: Strings } = { en };
+const es: Strings = {
+  CARD_NUM_FULL: 'Número de tarjeta',
+  EXP_MONTH: 'Mes de expiración',
+  EXP_YEAR: 'Año de expiración',
+  SEC_CODE: 'Código de seguridad',
+  MONTHS: [
+    'Enero',
+    'Febrero',
+    'Marzo',
+    'Abril',
+    'Mayo',
+    'Junio',
+    'Julio',
+    'Agosto',
+    'Septiembre',
+    'Octubre',
+    'Noviembre',
+    'Diciembre',
+  ],
+  CARD_NUM_ERROR: 'Debes ingresar un número de tarjeta',
+  MIN_LENGTH_CARD_NUM_ERROR:
+    'Este número de tarjeta debe contener al menos 13 dígitos',
+  MAX_LENGTH_CARD_NUM_ERROR:
+    'Este número de tarjeta no puede contener más de 16 dígitos.',
+  CARD_TYPE_ERROR: 'Este tipo de tarjeta no se reconoce',
+  INVALID_TYPE_ERROR:
+    'Este es un número no válido {{cardtype}}. Debe tener {{carddigits}} dígitos.',
+  INVALID_CARD_NUM_ERROR:
+    'Este número de tarjeta no es válido. Al menos un dígito se ingresó incorrectamente.',
+  CARD_EXP_MONTH_ERROR: 'Debes elegir un mes de vencimiento',
+  CARD_EXPIRED_ERROR:
+    'Su tarjeta de crédito ha caducado o seleccionó el mes o año incorrecto',
+  CARD_EXP_YEAR_ERROR: 'Debes elegir un año de vencimiento',
+  CARD_SEC_CODE_ERROR: 'Debes ingresar el código de seguridad',
+  MIN_LENGTH_CARD_SEC_CODE:
+    'El código de seguridad debe tener al menos 3 dígitos.',
+  MAX_LENGTH_CARD_SEC_CODE:
+    'El código de seguridad no puede tener más de 4 dígitos.',
+  LOCATION_OF_CODE_AMEX: 'Código de 4 dígitos en el frente de la tarjeta',
+  LOCATION_OF_CODE_OTHER: 'Código de 3 dígitos en el reverso de la tarjeta',
+};
+
+export const TEXT: { en: Strings; es: Strings } = { en, es };
 
 // Fills give-web's {{cardtype}} and {{carddigits}} the way creditCardForm.tpl.html does.
 function invalidTypeText(strings: Strings, cardNumber: string): string {

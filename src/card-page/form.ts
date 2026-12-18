@@ -82,7 +82,8 @@ export function buildForm(
   root: HTMLElement,
   init: InitMessage,
 ): CardForm {
-  const strings = TEXT.en;
+  const strings = TEXT[init.language];
+  doc.documentElement.lang = init.language;
   const boxes: Box[] = [];
   const touchedFields: Field[] = [];
   const listeners: (() => void)[] = [];
