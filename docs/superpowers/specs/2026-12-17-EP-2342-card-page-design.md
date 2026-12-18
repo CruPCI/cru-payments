@@ -192,6 +192,7 @@ Copy strings verbatim from give-web `src/common/app.config.js` (English block st
 - That means no inline `<style>` and no `style=""` attributes. Setting styles from script through CSSOM is allowed. There are no `<img>` files or `data:` images, so logos are inline SVG elements, and there are no web fonts beyond `'self'`.
 - `'unsafe-eval'` is needed because `src/payment-providers/tsys/tsys.ts` runs TSYS's script with `new Function`.
 - Font: a system font stack in the stylesheet; no font file.
+- Hide things (inactive errors, the brand logo, boxes a mode doesn't use) by removing them or with the `hidden` attribute, never with a stylesheet class alone. Screen readers then skip them too, and Karma, which doesn't load the stylesheet, sees the same thing a donor does.
 - `card-page.ts` runs at import inside Karma too: with no `#card-page` element it must do nothing and attach no listeners that answer messages.
 - No `console.*`, no storage APIs, no cookies, no `history` or `location` writes. The CVV and card number live only in DOM input values and local variables during tokenize. Clear the CVV input after the result is sent.
 
