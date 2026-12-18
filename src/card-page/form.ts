@@ -95,47 +95,58 @@ export function buildForm(
   numberRow.className = 'card-row';
   const expiryRow = doc.createElement('div');
   expiryRow.className = 'card-row';
-  root.appendChild(numberRow);
-  root.appendChild(expiryRow);
+  const savedCard = init.mode === 'edit' ? init.savedCard : undefined;
+  // Set when the saved year isn't in the list (an expired card): it stays the value until the donor picks one.
+  let keptYear: string | null = null;
 
-  boxes.push(
-    addBox(
-      doc,
-      numberRow,
-      'cardNumber',
-      strings.CARD_NUM_FULL,
-      textInput(doc, 'cc-number'),
-    ),
-  );
+  if (init.mode !== 'cvv-only') {
+    root.appendChild(numberRow);
+    root.appendChild(expiryRow);
 
-  const months = strings.MONTHS.map((name, index): [string, string] => {
-    const value = (index < 9 ? '0' : '') + String(index + 1);
-    return [value, value + ' - ' + name];
-  });
-  boxes.push(
-    addBox(
-      doc,
-      expiryRow,
-      'expiryMonth',
-      strings.EXP_MONTH,
-      select(doc, 'cc-exp-month', months),
-    ),
-  );
+    const numberInput = textInput(doc, 'cc-number');
+    if (savedCard) {
+      numberInput.placeholder = '************' + savedCard.lastFour;
+      numberInput.disabled = init.numberLocked === true;
+    }
+    boxes.push(
+      addBox(doc, numberRow, 'cardNumber', strings.CARD_NUM_FULL, numberInput),
+    );
 
-  const thisYear = new Date().getFullYear();
-  const years: [string, string][] = [];
-  for (let year = thisYear; year < thisYear + YEARS_SHOWN; year++) {
-    years.push([String(year), String(year)]);
+    const months = strings.MONTHS.map((name, index): [string, string] => {
+      const value = (index < 9 ? '0' : '') + String(index + 1);
+      return [value, value + ' - ' + name];
+    });
+    const monthSelect = select(doc, 'cc-exp-month', months);
+    boxes.push(
+      addBox(doc, expiryRow, 'expiryMonth', strings.EXP_MONTH, monthSelect),
+    );
+
+    const thisYear = new Date().getFullYear();
+    const years: [string, string][] = [];
+    for (let year = thisYear; year < thisYear + YEARS_SHOWN; year++) {
+      years.push([String(year), String(year)]);
+    }
+    const yearSelect = select(doc, 'cc-exp-year', years);
+    boxes.push(
+      addBox(doc, expiryRow, 'expiryYear', strings.EXP_YEAR, yearSelect),
+    );
+
+    if (savedCard) {
+      monthSelect.value = savedCard.expiryMonth;
+      yearSelect.value = savedCard.expiryYear;
+      if (yearSelect.value !== savedCard.expiryYear) {
+        yearSelect.value = '';
+        keptYear = savedCard.expiryYear;
+        const pickYear = () => {
+          keptYear = null;
+        };
+        yearSelect.addEventListener('input', pickYear);
+        yearSelect.addEventListener('change', pickYear);
+      }
+    }
+  } else {
+    root.appendChild(expiryRow);
   }
-  boxes.push(
-    addBox(
-      doc,
-      expiryRow,
-      'expiryYear',
-      strings.EXP_YEAR,
-      select(doc, 'cc-exp-year', years),
-    ),
-  );
 
   if (init.cvv) {
     boxes.push(
@@ -166,7 +177,7 @@ export function buildForm(
     values: () => ({
       cardNumber: valueOf('cardNumber'),
       expiryMonth: valueOf('expiryMonth'),
-      expiryYear: valueOf('expiryYear'),
+      expiryYear: keptYear !== null ? keptYear : valueOf('expiryYear'),
       cvv: valueOf('cvv'),
     }),
 

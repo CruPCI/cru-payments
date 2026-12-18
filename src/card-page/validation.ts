@@ -59,7 +59,7 @@ function cardNumberError(number: string): ErrorKey | null {
   return null;
 }
 
-function cvvError(code: string, number: string): ErrorKey | null {
+function cvvLengthError(code: string): ErrorKey | null {
   if (!code) {
     return 'required';
   }
@@ -68,6 +68,14 @@ function cvvError(code: string, number: string): ErrorKey | null {
   }
   if (!cvv.validate.maxLength(code)) {
     return 'maxLength';
+  }
+  return null;
+}
+
+function cvvError(code: string, number: string): ErrorKey | null {
+  const lengthError = cvvLengthError(code);
+  if (lengthError) {
+    return lengthError;
   }
   if (!cvv.validate.cardTypeLength(code, card.info.type(number))) {
     return 'cardTypeLength';
@@ -96,19 +104,44 @@ function yearError(year: string): ErrorKey | null {
   return null;
 }
 
+// Edit mode keeps the saved card when the number is left empty (or locked).
+export function keepsSavedNumber(
+  values: FormValues,
+  rules: FormRules,
+): boolean {
+  return (
+    rules.mode === 'edit' &&
+    (rules.numberLocked || cleanInput(values.cardNumber) === '')
+  );
+}
+
 export function fieldErrors(values: FormValues, rules: FormRules): FieldErrors {
   const errors: FieldErrors = {};
-  const number = cleanInput(values.cardNumber);
+  const code = cleanInput(values.cvv);
+
+  if (rules.mode === 'cvv-only') {
+    // Like give-web's saved-card checkout: length only, no card brand to check against.
+    const key = cvvLengthError(code);
+    if (key) {
+      errors.cvv = key;
+    }
+    return errors;
+  }
+
+  const keepNumber = keepsSavedNumber(values, rules);
+  const number = keepNumber ? '' : cleanInput(values.cardNumber);
   const month = values.expiryMonth.trim();
   const year = values.expiryYear.trim();
 
   const found: [Field, ErrorKey | null][] = [
-    ['cardNumber', cardNumberError(number)],
+    ['cardNumber', keepNumber ? null : cardNumberError(number)],
     ['expiryMonth', monthError(month, year)],
     ['expiryYear', yearError(year)],
   ];
   if (rules.cvv) {
-    found.push(['cvv', cvvError(cleanInput(values.cvv), number)]);
+    // In edit with no new number, the CVV may stay empty, but a typed one is still checked.
+    const skipCvv = keepNumber && code === '';
+    found.push(['cvv', skipCvv ? null : cvvError(code, number)]);
   }
 
   found.forEach(([field, key]) => {
