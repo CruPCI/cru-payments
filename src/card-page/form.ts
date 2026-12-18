@@ -1,4 +1,5 @@
 // Builds the card boxes and reads their values. Card data stays in the inputs; nothing here keeps a copy.
+import { brandLogo } from './logos';
 import { InitMessage } from './messages';
 import { errorText, TEXT } from './text';
 import { Field, FieldErrors, FormValues } from './validation';
@@ -99,6 +100,9 @@ export function buildForm(
   const savedCard = init.mode === 'edit' ? init.savedCard : undefined;
   // Set when the saved year isn't in the list (an expired card): it stays the value until the donor picks one.
   let keptYear: string | null = null;
+  // Holds the number input and the brand logo, which sits inside the box on the right.
+  let numberWrap: HTMLElement | null = null;
+  let shownBrand = '';
 
   if (init.mode !== 'cvv-only') {
     root.appendChild(numberRow);
@@ -112,6 +116,11 @@ export function buildForm(
     boxes.push(
       addBox(doc, numberRow, 'cardNumber', strings.CARD_NUM_FULL, numberInput),
     );
+    const wrap = doc.createElement('div');
+    wrap.className = 'card-number-wrap';
+    (numberInput.parentNode as HTMLElement).insertBefore(wrap, numberInput);
+    wrap.appendChild(numberInput);
+    numberWrap = wrap;
 
     const months = strings.MONTHS.map((name, index): [string, string] => {
       const value = (index < 9 ? '0' : '') + String(index + 1);
@@ -206,8 +215,21 @@ export function buildForm(
 
     touched: () => touchedFields.slice(),
 
-    setBrand: () => {
-      // The brand logo is added with the page's look.
+    setBrand: (brand) => {
+      const wrap = numberWrap;
+      const next = brand || '';
+      if (!wrap || next === shownBrand) {
+        return;
+      }
+      shownBrand = next;
+      const old = wrap.querySelector('.card-brand-logo');
+      if (old && old.parentNode) {
+        old.parentNode.removeChild(old);
+      }
+      const logo = brandLogo(doc, next);
+      if (logo) {
+        wrap.appendChild(logo);
+      }
     },
 
     clearCvv: () => {
