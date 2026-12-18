@@ -169,7 +169,10 @@ Shape follows the handbook's contract. Every message is `{ v: 1, type, id?, ... 
   - `tokenize { v, type: 'tokenize', id }`
 - Page to app:
   - `ready { v, type: 'ready', height }`
-  - `change { v, type: 'change', valid, brand, errors: { field: errorKey[] } }`. No digits.
+  - `change { v, type: 'change', valid, brand, errors: { field: errorKey[] } }`. No digits. (Names chosen by the developer, so EP-2343's helper can read them.)
+    - `field` is one of `cardNumber`, `expiryMonth`, `expiryYear`, `cvv`. Only boxes with an error appear. A box the mode doesn't show never appears.
+    - `errorKey` is give-web's ng-messages name for the check that failed: `required`, `minLength`, `maxLength`, `knownType`, `typeLength`, `checksum` (cardNumber); `required`, `minLength`, `maxLength`, `cardTypeLength` (cvv); `required`, `expired` (expiryMonth); `required` (expiryYear).
+    - Each array holds only the one error the box shows: the first failing check in the order above. Example: `errors: { cardNumber: ['checksum'] }`.
   - `resize { v, type: 'resize', height }`
   - `result { v, type: 'result', id, tsepToken, transactionId, maskedCardNumber, bin, cardType, expiryMonth, expiryYear, cvv }`. For cvv-only it holds only `cvv`. For edit with no new number it holds `{ unchanged: true, expiryMonth, expiryYear }`. With `cvv: false`, `cvv` is omitted.
   - `error { v, type: 'error', id?, code: 'bad-init' | 'invalid' | 'tokenize-failed' }`. Fixed codes only, never TSYS's `data`.
@@ -193,6 +196,7 @@ Copy strings verbatim from give-web `src/common/app.config.js` (English block st
 - `'unsafe-eval'` is needed because `src/payment-providers/tsys/tsys.ts` runs TSYS's script with `new Function`.
 - Font: a system font stack in the stylesheet; no font file.
 - Hide things (inactive errors, the brand logo, boxes a mode doesn't use) by removing them or with the `hidden` attribute, never with a stylesheet class alone. Screen readers then skip them too, and Karma, which doesn't load the stylesheet, sees the same thing a donor does.
+- Each brand logo names its brand in the page itself: a `<title>` in the SVG or an `aria-label` on it or its wrapper (for example "Visa"). Screen readers read it, and tests use it to tell the logos apart.
 - `card-page.ts` runs at import inside Karma too: with no `#card-page` element it must do nothing and attach no listeners that answer messages.
 - No `console.*`, no storage APIs, no cookies, no `history` or `location` writes. The CVV and card number live only in DOM input values and local variables during tokenize. Clear the CVV input after the result is sent.
 
