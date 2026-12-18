@@ -11,6 +11,7 @@ import {
   parseInit,
   Send,
 } from './messages';
+import { measureHeight, watchHeight } from './sizing';
 import { tokenize } from './tokenize';
 import { ErrorKey, Field, fieldErrors, FIELDS, FormRules } from './validation';
 
@@ -113,10 +114,8 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
       runTokenize(data.id);
     });
 
-    send({
-      type: 'ready',
-      height: Math.ceil(doc.documentElement.scrollHeight),
-    });
+    send({ type: 'ready', height: measureHeight(doc) });
+    watchHeight(doc, (height) => send({ type: 'resize', height }));
   };
 
   const onInit = (event: MessageEvent) => {
