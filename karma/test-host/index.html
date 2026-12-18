@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Card page test host (local only)</title>
+  </head>
+  <body>
+    <h1>Card page test host</h1>
+    <p>
+      Local only. Plays the app around the card page. Type test card numbers
+      only, like 4111111111111111.
+    </p>
+
+    <fieldset>
+      <legend>Start message</legend>
+      <p>
+        <label>
+          Mode
+          <select id="mode">
+            <option value="full">full</option>
+            <option value="cvv-only">cvv-only</option>
+            <option value="edit">edit</option>
+          </select>
+        </label>
+        <label>
+          Language
+          <select id="language">
+            <option value="en">en</option>
+            <option value="es">es</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="cvv" checked /> Ask for CVV</label>
+        <label
+          ><input type="checkbox" id="numberLocked" /> Number locked
+          (edit)</label
+        >
+      </p>
+      <p>
+        Saved card (edit):
+        <label>Last four <input id="lastFour" value="1111" size="4" /></label>
+        <label>Month <input id="savedMonth" value="12" size="2" /></label>
+        <label>Year <input id="savedYear" size="4" /></label>
+      </p>
+      <p>
+        <button type="button" id="start">Start</button>
+        <button type="button" id="tokenize" disabled>Get token</button>
+      </p>
+    </fieldset>
+
+    <div id="frame-slot"></div>
+
+    <h2>Messages from the card page</h2>
+    <button type="button" id="clear-log">Clear</button>
+    <pre id="log"></pre>
+
+    <script src="/test-host.js"></script>
+  </body>
+</html>

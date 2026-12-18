@@ -1,7 +1,8 @@
-// Dev-only (EP-2341): TSYS staging answers only Give stage's Referer, so this Chrome sets it on TSYS requests alone.
+// Dev-only (EP-2341, EP-2342): TSYS staging answers only Give stage's Referer, so this Chrome sets it on TSYS requests alone.
+// It opens the local test host (EP-2342), which shows the card page in a frame.
 // It accepts self-signed certs, so use it only for this hand test; .npmignore keeps karma/ out of the package.
 
-const CARD_PAGE_URL = 'https://localhost.cru.org:3000/card/v1/';
+const TEST_HOST_URL = 'http://localhost.cru.org:3001/';
 const TSYS_HOST = 'stagegw.transnox.com';
 
 async function main() {
@@ -45,10 +46,10 @@ async function main() {
   });
 
   try {
-    await page.goto(CARD_PAGE_URL);
+    await page.goto(TEST_HOST_URL);
   } catch {
     console.error(
-      `Could not open ${CARD_PAGE_URL}. Is \`yarn start:card-page\` running?`,
+      `Could not open ${TEST_HOST_URL}. Is \`yarn card-page:host\` running?`,
     );
     await browser.close();
     process.exit(1);
