@@ -39,25 +39,44 @@ describe('card page headers', () => {
       'connect-src': [
         'https://gateway.transit-pass.com',
         'https://stagegw.transnox.com',
-        'https://give-stage2.cru.org',
       ],
       'style-src': ["'self'"],
       'font-src': ["'self'"],
-      'frame-ancestors': ['https://localhost.cru.org:9000'],
+      'frame-ancestors': [
+        'https://localhost.cru.org:9000',
+        'http://localhost.cru.org:3001',
+      ],
       'base-uri': ["'none'"],
       'form-action': ["'none'"],
     });
   });
 
-  it('lets only the local Give Site show the page in a frame', () => {
+  it('lets only local Give Site and the local test host show the page in a frame', () => {
     expect(parseCsp(csp)['frame-ancestors']).toEqual([
       'https://localhost.cru.org:9000',
+      'http://localhost.cru.org:3001',
     ]);
+  });
+
+  it('lets the page connect only to TSYS, not to Give stage', () => {
+    expect(parseCsp(csp)['connect-src']).toEqual([
+      'https://gateway.transit-pass.com',
+      'https://stagegw.transnox.com',
+    ]);
+    expect(csp).not.toContain('give-stage2.cru.org');
   });
 
   it('never allows inline code or any wildcard', () => {
     expect(csp).not.toContain("'unsafe-inline'");
     expect(csp).not.toContain('*');
+    expect(csp).not.toContain('data:');
+  });
+
+  it('does not send X-Frame-Options, which would block the app frame', () => {
+    const names = Object.keys(cardPageHeaders).map((name) =>
+      name.toLowerCase(),
+    );
+    expect(names).not.toContain('x-frame-options');
   });
 
   it('shares only the site name with other sites', () => {
