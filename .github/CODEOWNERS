@@ -16,7 +16,7 @@
 /.tool-versions             @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
 
 # The card page's server and the headers it sends
-/webpack.card-page.config.js @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/webpack.card-page.config.js @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
 
 # Live TSYS test setup
 /karma.conf.js              @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett

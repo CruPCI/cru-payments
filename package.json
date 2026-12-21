@@ -6,6 +6,7 @@
   "scripts": {
     "start": "webpack serve",
     "start:card-page": "webpack serve --config webpack.card-page.config.js",
+    "card-page:chrome": "node karma/open-card-page.js",
     "build": "webpack --mode production",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
