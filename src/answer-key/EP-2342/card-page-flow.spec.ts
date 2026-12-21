@@ -526,7 +526,7 @@ describe('EP-2342 answer key: card page flow', () => {
       expect(page.text()).not.toContain(EN.numberRequired);
       await expectErrors(page, { cardNumber: ['minLength'] });
 
-      page.fill(box, '41111111111111111111');
+      page.fill(box, '91111111111111111111');
       await wait(50);
       expect(page.text()).toContain(EN.numberMax);
       expect(page.text()).not.toContain(EN.numberMin);
