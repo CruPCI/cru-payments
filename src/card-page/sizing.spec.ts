@@ -38,6 +38,38 @@ describe('card page sizing', () => {
     expect(measureHeight(doc)).toBe(150);
   });
 
+  it('rounds a fractional height up, so the frame is never 1px short', () => {
+    box.style.height = '150.2px';
+    expect(measureHeight(doc)).toBe(151);
+  });
+
+  it('measures the content, not the frame, so a tall frame can shrink', () => {
+    frame.height = '300';
+    expect(measureHeight(doc)).toBe(100);
+  });
+
+  it('measures #card-page with its own margins when the page has one', () => {
+    const root = doc.createElement('main');
+    root.id = 'card-page';
+    root.style.margin = '10px 0 6px';
+    const inner = doc.createElement('div');
+    inner.style.height = '50px';
+    root.appendChild(inner);
+    doc.body.appendChild(root);
+    expect(measureHeight(doc)).toBe(66);
+  });
+
+  it('reports a smaller height once the content shrinks inside a frame sized to fit it', async () => {
+    frame.height = '400';
+    box.style.height = '400px';
+    const heights: number[] = [];
+    watchHeight(doc, (height) => heights.push(height));
+
+    box.style.height = '100px';
+    await wait(50);
+    expect(heights).toEqual([100]);
+  });
+
   it('reports each new height, and nothing while the height stays the same', async () => {
     const heights: number[] = [];
     watchHeight(doc, (height) => heights.push(height));

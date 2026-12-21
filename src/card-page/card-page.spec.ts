@@ -61,6 +61,18 @@ function initMessage(extra: Message = {}): Message {
   return base;
 }
 
+// The app's window. Each spec's beforeEach makes one and spies on its postMessage.
+interface Parent {
+  frame: HTMLIFrameElement;
+  window: Window;
+}
+
+function makeParent(): Parent {
+  const frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  return { frame, window: frame.contentWindow as Window };
+}
+
 // Plays the app: a parent window, a rendered frame holding the page, and every message
 // the page posts to that parent.
 class TestApp {
@@ -70,11 +82,14 @@ class TestApp {
   readonly doc: Document;
   readonly postSpy: jasmine.Spy;
 
-  constructor(options: { allowedOrigins?: string[]; withRoot?: boolean } = {}) {
-    this.parentFrame = document.createElement('iframe');
-    document.body.appendChild(this.parentFrame);
-    this.parentWindow = this.parentFrame.contentWindow as Window;
-    this.postSpy = spyOn(this.parentWindow, 'postMessage');
+  constructor(
+    parent: Parent,
+    postSpy: jasmine.Spy,
+    options: { allowedOrigins?: string[]; withRoot?: boolean } = {},
+  ) {
+    this.parentFrame = parent.frame;
+    this.parentWindow = parent.window;
+    this.postSpy = postSpy;
 
     this.pageFrame = document.createElement('iframe');
     this.pageFrame.width = '600';
@@ -83,7 +98,8 @@ class TestApp {
     this.doc = this.pageFrame.contentDocument as Document;
     this.doc.open();
     this.doc.write(
-      '<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body>' +
+      // Body margin 0, as in the page's stylesheet (which Karma doesn't load).
+      '<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body style="margin:0">' +
         (options.withRoot === false ? '' : '<main id="card-page"></main>') +
         '</body></html>',
     );
@@ -178,6 +194,15 @@ class TestApp {
     }
   }
 
+  // Sizes the frame from every height the page sends, as an app does.
+  followHeight(): void {
+    this.postSpy.and.callFake((message: Message) => {
+      if (typeof message.height === 'number') {
+        this.pageFrame.style.height = message.height + 'px';
+      }
+    });
+  }
+
   remove(): void {
     [this.pageFrame, this.parentFrame].forEach((frame) => {
       if (frame.parentNode) {
@@ -193,6 +218,8 @@ describe('card page', () => {
   let initSpy: jasmine.Spy;
   let quietSpies: jasmine.Spy[];
   let pageErrors: ErrorEvent[];
+  let parent: Parent;
+  let parentPostSpy: jasmine.Spy;
   let replyOrigin: string;
   let hrefBefore: string;
   let cookieBefore: string;
@@ -201,7 +228,7 @@ describe('card page', () => {
   function open(
     options: { allowedOrigins?: string[]; withRoot?: boolean } = {},
   ): TestApp {
-    app = new TestApp(options);
+    app = new TestApp(parent, parentPostSpy, options);
     return app;
   }
 
@@ -213,6 +240,8 @@ describe('card page', () => {
   }
 
   beforeEach(() => {
+    parent = makeParent();
+    parentPostSpy = spyOn(parent.window, 'postMessage');
     // 16 June 2026: a past month this year exists, and "next year" is 2027.
     jasmine.clock().mockDate(new Date(2026, 5, 16));
     replyOrigin = APP;
@@ -266,8 +295,17 @@ describe('card page', () => {
           expect(Object.keys(message)).not.toContain('cvv');
         }
       });
+      // The number lives only in the input's value: nothing in the markup holds more than
+      // its last 4 (the mask, the edit hint).
+      const markup = app.doc.documentElement.outerHTML.replace(/\s/g, '');
+      ['411111', '378282', '305693'].forEach((start) =>
+        expect(markup).not.toContain(start),
+      );
       app.remove();
       app = undefined;
+    }
+    if (parent.frame.parentNode) {
+      parent.frame.parentNode.removeChild(parent.frame);
     }
     jasmine.clock().uninstall();
   }
@@ -591,7 +629,7 @@ describe('card page', () => {
       });
       expect(page.ofType('result').length).toBe(0);
       expect(page.box('cvv').value).toBe('123');
-      expect(page.box('cardNumber').value).toBe(VISA);
+      expect(page.box('cardNumber').value).toBe('4111 1111 1111 1111');
       expect(page.doc.body.textContent).toBe(textBefore);
       expect(JSON.stringify(page.messages())).not.toContain('SECRET-MARKER');
     });
@@ -634,6 +672,51 @@ describe('card page', () => {
       expect(encryptSpy).toHaveBeenCalledTimes(1);
       expect(page.ofType('result').length).toBe(1);
       expect(page.answerTo('b')).toBeUndefined();
+    });
+
+    it('after a result, sends a change saying the page is no longer valid, with no error shown yet', async () => {
+      const page = started();
+      page.fillCard(VISA, '123');
+      expect(page.lastChange().valid).toBe(true);
+
+      page.tokenize('a');
+      await page.waitForAnswer('a');
+
+      const messages = page.messages();
+      const resultAt = messages.indexOf(page.answerTo('a') as Message);
+      expect(messages[resultAt].type).toBe('result');
+      expect(
+        messages.slice(resultAt + 1).filter((m) => m.type === 'change'),
+      ).toEqual([
+        { v: 1, type: 'change', valid: false, brand: 'Visa', errors: {} },
+      ]);
+      expect(page.errorText('cvv')).toBe('');
+
+      // The emptied box counts as untouched: leaving it shows the error again.
+      page.leave('cvv');
+      expect(page.lastChange().errors).toEqual({ cvv: ['required'] });
+    });
+
+    it('edit with letters in the number box is invalid, not unchanged', () => {
+      const page = started({
+        mode: 'edit',
+        cvv: false,
+        savedCard: { lastFour: '1111', expiryMonth: '12', expiryYear: '2027' },
+      });
+      page.fill('cardNumber', 'abc');
+      expect(page.lastChange().errors).toEqual({ cardNumber: ['minLength'] });
+      expect(page.errorText('cardNumber')).toBe(
+        'This card number must contain at least 13 digits',
+      );
+
+      page.tokenize('a');
+      expect(page.answerTo('a')).toEqual({
+        v: 1,
+        type: 'error',
+        id: 'a',
+        code: 'invalid',
+      });
+      expect(encryptSpy).not.toHaveBeenCalled();
     });
 
     it('after a result, asking again needs the security code typed again', async () => {
@@ -726,6 +809,31 @@ describe('card page', () => {
     });
   });
 
+  it('lets the frame shrink again once the errors clear, never 1px short', async () => {
+    const page = open();
+    page.followHeight();
+    page.start();
+    page.tokenize('a');
+    await waitFor(() => page.ofType('resize').length > 0);
+    const tall = page.ofType('resize').slice(-1)[0].height as number;
+    expect(page.pageFrame.style.height).toBe(tall + 'px');
+
+    page.fillCard(VISA, '123');
+    const before = page.ofType('resize').length;
+    await waitFor(() => page.ofType('resize').length > before);
+
+    const resizes = page.ofType('resize');
+    const short = resizes[resizes.length - 1].height as number;
+    expect(short).toBeLessThan(tall);
+    // The frame now fits the content: no scrolling needed.
+    const view = page.doc.defaultView as Window;
+    expect(page.doc.documentElement.scrollHeight).toBeLessThanOrEqual(
+      view.innerHeight,
+    );
+    const root = page.doc.getElementById('card-page') as HTMLElement;
+    expect(short).toBeGreaterThanOrEqual(root.getBoundingClientRect().bottom);
+  });
+
   it('tells the app its new height when an error makes it taller', async () => {
     const page = started();
     const ready = page.ofType('ready')[0];
@@ -744,14 +852,22 @@ describe('card page with TSYS staging', () => {
   describe('perform live test', () => {
     let app: TestApp | undefined;
 
+    let parent: Parent;
+    let parentPostSpy: jasmine.Spy;
+
     beforeEach(() => {
       fetchMock.restore();
+      parent = makeParent();
+      parentPostSpy = spyOn(parent.window, 'postMessage');
     });
 
     afterEach(() => {
       if (app) {
         app.remove();
         app = undefined;
+      }
+      if (parent.frame.parentNode) {
+        parent.frame.parentNode.removeChild(parent.frame);
       }
     });
 
@@ -763,7 +879,7 @@ describe('card page with TSYS staging', () => {
         manifest: string;
       };
 
-      app = new TestApp();
+      app = new TestApp(parent, parentPostSpy);
       app.start({
         env: 'staging',
         deviceId: setup.deviceId,

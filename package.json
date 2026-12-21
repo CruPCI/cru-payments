@@ -15,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "karma start && node --test karma/card-page-headers.test.mjs",
+    "test": "karma start && node --test karma/card-page-headers.test.mjs karma/test-host/server.test.mjs karma/test-host/test-host.test.mjs",
     "prepare": "husky",
     "prepublish": "npm run build"
   },

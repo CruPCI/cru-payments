@@ -67,7 +67,11 @@ describe('card page validation', () => {
   describe('card number, one error in give-web order', () => {
     const cases: [string, string, string][] = [
       ['empty', '', 'required'],
-      ['only spaces and dashes', ' - - ', 'required'],
+      ['only spaces', '   ', 'required'],
+      // Letters and dashes are not an empty box: they fail the next check, as in give-web.
+      ['only letters', 'abc', 'minLength'],
+      ['only dashes', '---', 'minLength'],
+      ['letters with a few digits', '4111abc', 'minLength'],
       ['too short', '4111', 'minLength'],
       ['too short even with a bad type and checksum', '9999', 'minLength'],
       ['too long', '41111111111111111111', 'maxLength'],
@@ -222,6 +226,18 @@ describe('card page validation', () => {
       ).toEqual({});
     });
 
+    it('letters in the number box are checked, not taken as keeping the saved card', () => {
+      expect(
+        fieldErrors(values({ cardNumber: 'abc', cvv: '' }), rules('edit')),
+      ).toEqual({ cardNumber: 'minLength', cvv: 'required' });
+      expect(
+        fieldErrors(
+          values({ cardNumber: 'abc', cvv: '' }),
+          rules('edit', { cvv: false }),
+        ),
+      ).toEqual({ cardNumber: 'minLength' });
+    });
+
     it('a typed code is still length-checked when the number is empty', () => {
       expect(
         fieldErrors(values({ cardNumber: '', cvv: '12' }), rules('edit')),
@@ -260,8 +276,14 @@ describe('card page validation', () => {
         true,
       );
       expect(
-        keepsSavedNumber(values({ cardNumber: ' - ' }), rules('edit')),
+        keepsSavedNumber(values({ cardNumber: '   ' }), rules('edit')),
       ).toBe(true);
+      // Letters or dashes are something typed, so the saved card is not kept.
+      ['abc', ' - ', 'x'].forEach((typed) =>
+        expect(
+          keepsSavedNumber(values({ cardNumber: typed }), rules('edit')),
+        ).toBe(false),
+      );
       expect(keepsSavedNumber(values(), rules('edit'))).toBe(false);
       expect(keepsSavedNumber(values({ cardNumber: '' }), rules('full'))).toBe(
         false,
