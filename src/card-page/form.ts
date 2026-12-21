@@ -9,6 +9,7 @@ export interface CardForm {
   showErrors(errors: FieldErrors, fields: Field[]): void;
   touched(): Field[];
   setBrand(brand: string): void;
+  // Empties the CVV box and counts it as not yet touched.
   clearCvv(): void;
   onChange(cb: () => void): void;
 }
@@ -236,6 +237,10 @@ export function buildForm(
       const box = boxFor('cvv');
       if (box) {
         box.input.value = '';
+        const index = touchedFields.indexOf('cvv');
+        if (index !== -1) {
+          touchedFields.splice(index, 1);
+        }
       }
     },
 

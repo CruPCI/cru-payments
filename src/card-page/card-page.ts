@@ -88,7 +88,11 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
         (result) => {
           inFlight = false;
           send({ type: 'result', id, ...result });
+          // The emptied CVV box starts fresh: no error shows until the donor leaves it or the
+          // app asks again. The change tells the app the page may no longer be valid.
           form.clearCvv();
+          showAll = false;
+          sendChange();
         },
         () => {
           inFlight = false;
