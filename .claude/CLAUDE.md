@@ -40,6 +40,7 @@ Raw card numbers, CVVs and expiry dates pass through `src/credit-card/` and `src
 - Never log card or bank data, or put it in an error message, a thrown error or an Observable error.
 - Never store it: no `localStorage`, cookies, globals or module-level variables that outlive the call.
 - Card data goes only to TSYS. Bank account numbers leave the library only after they are encrypted with the CCP key.
+- One exception (EP-2342): the card page's `result` message may return the CVV, BIN and expiry to the app's allowed origin, and nowhere else. Neither side may log or store them.
 - Don't change the TSYS or CCP hosts, or how the TSYS script is loaded, without the developer's OK. That script runs on our payment pages.
 - Don't add or upgrade a dependency without the developer's OK. Everything in `dependencies` ships to donors' browsers.
 - Tests use only test card numbers (like `4111111111111111`) and made-up account numbers.
