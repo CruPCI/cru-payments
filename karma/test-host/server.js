@@ -1,14 +1,19 @@
 // Dev-only (EP-2342): serves the local test host page that plays the app around the card page.
-// Plain node:http, no dependencies. It serves only files in this folder, and only to this laptop.
+// Plain node:http, no dependencies. It serves only the files listed below, and only to this laptop.
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const PORT = 3001;
 const ROOT = __dirname;
-const TYPES = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8',
+// The only files it serves. Anything else, in any spelling or case, is a 404.
+const FILES = {
+  '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
+  '/test-host.js': {
+    file: 'test-host.js',
+    type: 'text/javascript; charset=utf-8',
+  },
 };
 const HEADERS = {
   'Content-Security-Policy':
@@ -18,6 +23,10 @@ const HEADERS = {
 };
 
 function send(res, status, type, body) {
+  if (res.headersSent) {
+    res.end();
+    return;
+  }
   res.writeHead(status, { ...HEADERS, 'Content-Type': type });
   res.end(body);
 }
@@ -30,39 +39,43 @@ function handle(req, res) {
 
   let pathname;
   try {
-    pathname = decodeURIComponent(
-      new URL(req.url, 'http://localhost').pathname,
-    );
+    pathname = new URL(req.url, 'http://localhost').pathname;
   } catch {
     send(res, 400, 'text/plain; charset=utf-8', 'Bad request');
     return;
   }
-  if (pathname === '/') {
-    pathname = '/index.html';
-  }
-
-  // Refuse anything that resolves outside this folder (for example ../ or an encoded %2e%2e).
-  const file = path.resolve(ROOT, '.' + pathname);
-  const type = TYPES[path.extname(file)];
-  if (!file.startsWith(ROOT + path.sep) || !type || file === __filename) {
+  // Own keys only, so a path like /__proto__ is not a match.
+  const entry = Object.prototype.hasOwnProperty.call(FILES, pathname)
+    ? FILES[pathname]
+    : undefined;
+  if (!entry) {
     send(res, 404, 'text/plain; charset=utf-8', 'Not found');
     return;
   }
 
-  fs.readFile(file, (err, body) => {
+  fs.readFile(path.join(ROOT, entry.file), (err, body) => {
     if (err) {
       send(res, 404, 'text/plain; charset=utf-8', 'Not found');
       return;
     }
-    send(res, 200, type, req.method === 'HEAD' ? undefined : body);
+    send(res, 200, entry.type, req.method === 'HEAD' ? undefined : body);
   });
+}
+
+// Never let one bad request stop the server.
+function safeHandle(req, res) {
+  try {
+    handle(req, res);
+  } catch {
+    send(res, 500, 'text/plain; charset=utf-8', 'Server error');
+  }
 }
 
 // localhost.cru.org maps to both 127.0.0.1 and ::1 in /etc/hosts, so listen on both, loopback only.
 const loopbacks = ['127.0.0.1', '::1'];
 let listening = 0;
 loopbacks.forEach((host) => {
-  const server = http.createServer(handle);
+  const server = http.createServer(safeHandle);
   server.on('error', (err) => {
     if (host === '::1' && err.code === 'EADDRNOTAVAIL') {
       return; // No IPv6 loopback on this machine; 127.0.0.1 is enough.
