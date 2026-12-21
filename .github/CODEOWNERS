@@ -5,32 +5,32 @@
 # in .claude/review/config.yml and the summary in .claude/CLAUDE.md.
 
 # Card, bank, TSYS and CCP code and its tests
-/src/                       @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/src/                       @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
 
 # What ships to npm
-/package.json               @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/yarn.lock                  @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/webpack.config.js          @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/tsconfig.json              @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.npmignore                 @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.tool-versions             @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/package.json               @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/yarn.lock                  @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/webpack.config.js          @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/tsconfig.json              @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.npmignore                 @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.tool-versions             @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
 
 # The card page's server and the headers it sends
-/webpack.card-page.config.js @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/webpack.card-page.config.js @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
 
 # Live TSYS test setup
-/karma.conf.js              @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/karma/                     @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/karma.conf.js              @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/karma/                     @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
 
 # Guardrail files
-/.github/                   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.husky/                    @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.claude/                   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-**/CLAUDE.md                @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-**/AGENTS.md                @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.gitleaks.toml             @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.gitleaksignore            @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/eslint.config.*            @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/.eslintrc*                 @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/eslint-suppressions.json   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
-/lint-staged.config.mjs     @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru
+/.github/                   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.husky/                    @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.claude/                   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+**/CLAUDE.md                @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+**/AGENTS.md                @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.gitleaks.toml             @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.gitleaksignore            @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/eslint.config.*            @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/.eslintrc*                 @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/eslint-suppressions.json   @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
+/lint-staged.config.mjs     @kegrimes @dr-bizz @canac @wjames111 @tjohnson009 @tamvu-cru @frett
