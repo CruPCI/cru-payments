@@ -16,8 +16,8 @@ function fullInit(extra: Data = {}): Data {
     language: 'en',
     cvv: true,
     env: 'staging',
-    deviceId: 'test-device',
-    manifest: 'test-manifest',
+    deviceId: '12345678901234',
+    manifest: '0123456789abcdef0123456789abcdef',
     ...extra,
   };
 }
@@ -35,7 +35,7 @@ describe('card page messages', () => {
     it('lets local Give Site and the local test host talk to the local page', () => {
       expect(allowedOriginsFor('localhost.cru.org:3000')).toEqual([
         'https://localhost.cru.org:9000',
-        'http://localhost.cru.org:3001',
+        'https://localhost.cru.org:3001',
       ]);
     });
 
@@ -185,8 +185,8 @@ describe('card page messages', () => {
         language: 'en',
         cvv: true,
         env: 'staging',
-        deviceId: 'test-device',
-        manifest: 'test-manifest',
+        deviceId: '12345678901234',
+        manifest: '0123456789abcdef0123456789abcdef',
       });
     });
 
@@ -316,6 +316,80 @@ describe('card page messages', () => {
       it(`refuses ${name}`, () => {
         expect(() => parseInit(data)).not.toThrow();
         expect(parseInit(data)).toBeNull();
+      });
+    });
+
+    describe('TSYS setup info format', () => {
+      const badDeviceIds = [
+        'x/../y',
+        '123a',
+        'abc',
+        '12 34',
+        '-1',
+        '1.5',
+        '123\n',
+        '123&x=1',
+      ];
+      const badManifests = [
+        'abc&deviceId=1',
+        'abc?x=1',
+        'ab/cd',
+        '../abc',
+        'abcdefg',
+        'xyz',
+        '0123 4567',
+        'abc\n',
+        '%41',
+        42,
+      ];
+      const unlockedEdit = { mode: 'edit', savedCard: SAVED };
+
+      badDeviceIds.forEach((deviceId) => {
+        it(`refuses deviceId ${JSON.stringify(deviceId)} in full mode and in unlocked edit`, () => {
+          expect(parseInit(fullInit({ deviceId }))).toBeNull();
+          expect(parseInit(fullInit({ ...unlockedEdit, deviceId }))).toBeNull();
+        });
+      });
+
+      badManifests.forEach((manifest) => {
+        it(`refuses manifest ${JSON.stringify(manifest)} in full mode and in unlocked edit`, () => {
+          expect(parseInit(fullInit({ manifest }))).toBeNull();
+          expect(parseInit(fullInit({ ...unlockedEdit, manifest }))).toBeNull();
+        });
+      });
+
+      it('accepts digits and hex in either case, in full mode and in unlocked edit', () => {
+        [
+          { deviceId: '12345678901234', manifest: '0123456789abcdef' },
+          { deviceId: '0', manifest: 'ABCDEF0123456789' },
+        ].forEach((setup) => {
+          const full = parseInit(fullInit(setup));
+          expect(full && full.deviceId).toBe(setup.deviceId);
+          expect(full && full.manifest).toBe(setup.manifest);
+          const edit = parseInit(fullInit({ ...unlockedEdit, ...setup }));
+          expect(edit && edit.deviceId).toBe(setup.deviceId);
+          expect(edit && edit.manifest).toBe(setup.manifest);
+        });
+      });
+
+      it('still starts security code only and locked edit with bad setup info, and drops it', () => {
+        const junk = {
+          deviceId: 'x/../y',
+          manifest: 'abc&x=1',
+          env: 'staging',
+        };
+        const cvvOnly = parseInit(fullInit({ mode: 'cvv-only', ...junk }));
+        expect(cvvOnly).not.toBeNull();
+        expect(cvvOnly && cvvOnly.deviceId).toBeUndefined();
+        expect(cvvOnly && cvvOnly.manifest).toBeUndefined();
+
+        const locked = parseInit(
+          fullInit({ ...unlockedEdit, numberLocked: true, ...junk }),
+        );
+        expect(locked).not.toBeNull();
+        expect(locked && locked.numberLocked).toBe(true);
+        expect(locked && locked.deviceId).toBeUndefined();
+        expect(locked && locked.manifest).toBeUndefined();
       });
     });
   });

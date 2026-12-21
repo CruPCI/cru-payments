@@ -1,3 +1,5 @@
+import { card } from '../credit-card/credit-card';
+import { cardTypeConsts } from '../credit-card/card-number/utils/card-types';
 import { buildForm, CardForm } from './form';
 import { InitMessage, SavedCard } from './messages';
 
@@ -499,6 +501,73 @@ describe('card page form in a frame', () => {
       ['9111111111111111111', '9111-1111', 'abc', '12 34'].forEach((typed) =>
         expect(type('cardNumber', typed)).toBe(typed),
       );
+    });
+
+    it('spaces a 13-digit Visa as far as it goes', () => {
+      expect(type('cardNumber', '4111111111111')).toBe('4111 1111 1111 1');
+    });
+
+    describe('every brand in card-types.ts', () => {
+      const PATTERNS: { [brand: string]: number[] } = {
+        'American Express': [4, 6, 5],
+        'Diners Club': [4, 6, 4],
+      };
+
+      // The pattern for the brand, then groups of 4 for any digits past it.
+      function expectedGroups(brand: string, length: number): number[] {
+        const pattern = PATTERNS[brand] || [4, 4, 4, 4];
+        const groups: number[] = [];
+        let left = length;
+        for (let i = 0; left > 0; i++) {
+          const size = Math.min(i < pattern.length ? pattern[i] : 4, left);
+          groups.push(size);
+          left -= size;
+        }
+        return groups;
+      }
+
+      // A number of the given length that card.info.type reads as this brand.
+      function numberFor(brand: string, length: number): string {
+        for (let n = 1; n < 10000; n++) {
+          const number = (String(n) + '0'.repeat(length)).slice(0, length);
+          if (card.info.type(number) === brand) {
+            return number;
+          }
+        }
+        throw new Error('no number found for ' + brand);
+      }
+
+      cardTypeConsts.forEach(({ name, lengths }) => {
+        const longest = Math.max(...lengths);
+
+        it(`keeps every digit of the longest ${name} and groups it as before`, () => {
+          const digits = numberFor(name, longest);
+          const typed = type('cardNumber', digits);
+          expect(typed.replace(/ /g, '')).toBe(digits);
+          expect(typed.split(' ').map((part) => part.length)).toEqual(
+            expectedGroups(name, longest),
+          );
+        });
+
+        it(`cuts ${name} at its longest length`, () => {
+          const digits = numberFor(name, longest + 3);
+          expect(type('cardNumber', digits).replace(/ /g, '')).toBe(
+            digits.slice(0, longest),
+          );
+        });
+      });
+    });
+
+    it('keeps a longer length from card-types.ts, in groups of 4 past the pattern', () => {
+      spyOn(card.info, 'expectedLengthForType').and.returnValue([19]);
+      expect(type('cardNumber', '41111111111111111234')).toBe(
+        '4111 1111 1111 1111 123',
+      );
+    });
+
+    it('leaves the number as typed when card-types.ts has no length for it', () => {
+      spyOn(card.info, 'expectedLengthForType').and.returnValue(undefined);
+      expect(type('cardNumber', '4111-1111')).toBe('4111-1111');
     });
 
     it('keeps the caret after the same digit when typing mid-number', () => {

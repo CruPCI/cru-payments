@@ -19,6 +19,15 @@ const TSYS_OK = {
   expirationDate: '12/2027',
 };
 
+function tsysOkWithout(key: string): Record<string, unknown> {
+  const copy: Record<string, unknown> = {
+    ...TSYS_OK,
+    message: 'SECRET-MARKER',
+  };
+  delete copy[key];
+  return copy;
+}
+
 function fullInit(extra: Partial<InitMessage> = {}): InitMessage {
   return {
     v: 1,
@@ -200,6 +209,30 @@ describe('card page tokenize', () => {
         () => Observable.of({ ...TSYS_OK, tsepToken: 42 }),
       ],
       ['a null response', () => Observable.of(null)],
+      [
+        'a PASS with no transactionID',
+        () => Observable.of(tsysOkWithout('transactionID')),
+      ],
+      [
+        'a PASS with an empty transactionID',
+        () => Observable.of({ ...TSYS_OK, transactionID: '' }),
+      ],
+      [
+        'a PASS with a transactionID that is not text',
+        () => Observable.of({ ...TSYS_OK, transactionID: 12345 }),
+      ],
+      [
+        'a PASS with no maskedCardNumber',
+        () => Observable.of(tsysOkWithout('maskedCardNumber')),
+      ],
+      [
+        'a PASS with an empty maskedCardNumber',
+        () => Observable.of({ ...TSYS_OK, maskedCardNumber: '' }),
+      ],
+      [
+        'a PASS with a maskedCardNumber that is not text',
+        () => Observable.of({ ...TSYS_OK, maskedCardNumber: { last4: 1111 } }),
+      ],
       [
         'a TSYS error',
         () =>

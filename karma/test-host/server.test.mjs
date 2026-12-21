@@ -1,33 +1,29 @@
-// Checks the local test host server's file allowlist. It loads server.js with
-// http.createServer swapped for a stand-in that keeps the request handler, then
-// serves that handler on a free port, so it never takes the real port 3001.
+// Checks the local test host server's file allowlist. It serves the handler that
+// server.js exports on a free port, so it never takes the real port 3001.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import net from 'node:net';
+import path from 'node:path';
+import process from 'node:process';
 import { after, before, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
+const SERVER = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  'server.js',
+);
 
 let server;
 let port;
 
 before(async () => {
-  const realCreateServer = http.createServer;
-  let handler;
-  http.createServer = (requestHandler) => {
-    handler = handler || requestHandler;
-    // Never listens: the test serves the handler itself.
-    return { on() {}, listen() {} };
-  };
-  try {
-    require('./server.js');
-  } finally {
-    http.createServer = realCreateServer;
-  }
-  assert.equal(typeof handler, 'function', 'server.js made no request handler');
+  const { handle } = require('./server.js');
+  assert.equal(typeof handle, 'function', 'server.js exports no handle');
 
-  server = http.createServer(handler);
+  server = http.createServer(handle);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   port = server.address().port;
 });
@@ -136,4 +132,55 @@ test('never serves anything but the two files, even for a host-like path', async
 test('refuses anything but GET and HEAD', async () => {
   const response = await rawGet('/', 'POST');
   assert.equal(response.status, 405);
+});
+
+// Stubs https.createServer and hides server.pem in a child node, so nothing listens.
+const STUBS = `
+const fs = require('node:fs');
+const https = require('node:https');
+globalThis.made = 0;
+https.createServer = () => {
+  globalThis.made += 1;
+  return { on() {}, listen() {} };
+};
+const readFileSync = fs.readFileSync;
+fs.readFileSync = (file, ...rest) => {
+  if (String(file).endsWith('server.pem')) {
+    const error = new Error('ENOENT: no such file');
+    error.code = 'ENOENT';
+    throw error;
+  }
+  return readFileSync(file, ...rest);
+};
+`;
+
+test('loading server.js neither listens nor exits, even with no certificate', () => {
+  const script =
+    STUBS +
+    `const loaded = require(${JSON.stringify(SERVER)});
+setTimeout(() => process.stdout.write(JSON.stringify({ made: globalThis.made, handle: typeof loaded.handle })), 20);`;
+  const child = spawnSync(process.execPath, ['-e', script], {
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.equal(child.status, 0, child.stderr);
+  assert.deepEqual(JSON.parse(child.stdout), { made: 0, handle: 'function' });
+});
+
+test('run directly with no certificate, it says to start the card page first and exits', () => {
+  const child = spawnSync(
+    process.execPath,
+    [
+      '--import',
+      'data:text/javascript,' +
+        encodeURIComponent(
+          'const require = (name) => process.getBuiltinModule(name);' + STUBS,
+        ),
+      SERVER,
+    ],
+    { encoding: 'utf8', timeout: 5000 },
+  );
+  assert.equal(child.status, 1);
+  assert.match(child.stderr, /yarn start:card-page/);
+  assert.doesNotMatch(child.stdout, /Test host:/);
 });

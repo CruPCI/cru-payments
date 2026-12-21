@@ -26,7 +26,7 @@ const EXPECTED_CSP = {
   'font-src': ["'self'"],
   'frame-ancestors': [
     'https://localhost.cru.org:9000',
-    'http://localhost.cru.org:3001',
+    'https://localhost.cru.org:3001',
   ],
   'base-uri': ["'none'"],
   'form-action': ["'none'"],

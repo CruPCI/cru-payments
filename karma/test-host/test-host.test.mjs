@@ -158,3 +158,64 @@ test('still sends init when the manifest request fails, for modes that need no T
   assert.equal(host.posted[0].message.mode, 'cvv-only');
   assert.equal(host.posted[0].targetOrigin, CARD_ORIGIN);
 });
+
+test('logs a received result with the CVV hidden and every other field shown', async () => {
+  const host = loadHost();
+  host.elements.start.fire('click');
+  host.frames[0].fire('load');
+  await settle();
+
+  const result = {
+    v: 1,
+    type: 'result',
+    id: 1,
+    tsepToken: 'aNWEmSu7RRFa1111',
+    transactionId: 'TX-ABC',
+    maskedCardNumber: '************1111',
+    bin: '411111',
+    cardType: 'Visa',
+    expiryMonth: '12',
+    expiryYear: '2027',
+    cvv: '9876',
+  };
+  host.message(result, host.frames[0]);
+  host.message({ v: 1, type: 'result', id: 2, cvv: '5432' }, host.frames[0]);
+
+  const log = host.elements.log.textContent;
+  assert.doesNotMatch(log, /9876|5432/);
+  assert.match(log, /"cvv":"\[REDACTED\]"/);
+  for (const field of [
+    '"tsepToken":"aNWEmSu7RRFa1111"',
+    '"transactionId":"TX-ABC"',
+    '"maskedCardNumber":"************1111"',
+    '"bin":"411111"',
+    '"cardType":"Visa"',
+    '"expiryMonth":"12"',
+    '"expiryYear":"2027"',
+  ]) {
+    assert.ok(log.includes(field), field);
+  }
+  assert.equal(result.cvv, '9876', 'the message itself is not changed');
+});
+
+test('logs messages with no CVV as they are', async () => {
+  const host = loadHost();
+  host.elements.start.fire('click');
+  host.frames[0].fire('load');
+  await settle();
+
+  host.message(
+    { v: 1, type: 'error', id: 3, code: 'tokenize-failed' },
+    host.frames[0],
+  );
+  host.message('plain text', host.frames[0]);
+
+  const log = host.elements.log.textContent;
+  assert.ok(
+    log.includes(
+      'received {"v":1,"type":"error","id":3,"code":"tokenize-failed"}',
+    ),
+  );
+  assert.ok(log.includes('received "plain text"'));
+  assert.doesNotMatch(log, /REDACTED/);
+});

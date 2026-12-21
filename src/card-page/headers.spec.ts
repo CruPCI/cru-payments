@@ -44,7 +44,7 @@ describe('card page headers', () => {
       'font-src': ["'self'"],
       'frame-ancestors': [
         'https://localhost.cru.org:9000',
-        'http://localhost.cru.org:3001',
+        'https://localhost.cru.org:3001',
       ],
       'base-uri': ["'none'"],
       'form-action': ["'none'"],
@@ -54,7 +54,7 @@ describe('card page headers', () => {
   it('lets only local Give Site and the local test host show the page in a frame', () => {
     expect(parseCsp(csp)['frame-ancestors']).toEqual([
       'https://localhost.cru.org:9000',
-      'http://localhost.cru.org:3001',
+      'https://localhost.cru.org:3001',
     ]);
   });
 

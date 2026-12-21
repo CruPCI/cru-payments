@@ -48,8 +48,8 @@ function initMessage(extra: Message = {}): Message {
     language: 'en',
     cvv: true,
     env: 'staging',
-    deviceId: 'test-device',
-    manifest: 'test-manifest',
+    deviceId: '12345678901234',
+    manifest: '0123456789abcdef0123456789abcdef',
   };
   Object.keys(extra).forEach((key) => {
     if (extra[key] === undefined) {
@@ -354,6 +354,20 @@ describe('card page', () => {
       expect(page.doc.querySelectorAll('input, select').length).toBe(0);
     });
 
+    [{ deviceId: 'x/../y' }, { manifest: 'abc&x=1' }].forEach((setup) => {
+      it(`answers ${JSON.stringify(setup)} with bad-init and never calls TSYS`, () => {
+        const page = open();
+        page.start(setup);
+        page.tokenize('a');
+        expect(page.messages()).toEqual([
+          { v: 1, type: 'error', code: 'bad-init' },
+        ]);
+        expect(page.doc.querySelectorAll('input, select').length).toBe(0);
+        expect(initSpy).not.toHaveBeenCalled();
+        expect(encryptSpy).not.toHaveBeenCalled();
+      });
+    });
+
     it('replies only to the origin that started it, even with several allowed', () => {
       replyOrigin = OTHER_APP;
       const page = open({ allowedOrigins: [APP, OTHER_APP] });
@@ -424,6 +438,9 @@ describe('card page', () => {
         { v: 2, type: 'tokenize', id: 'a' },
         { v: 1, type: 'tokenize' },
         { v: 1, type: 'tokenize', id: { x: 1 } },
+        { v: 1, type: 'tokenize', id: null },
+        { v: 1, type: 'tokenize', id: true },
+        { v: 1, type: 'tokenize', id: ['a'] },
       ].forEach((data) => page.send(data));
 
       expect(page.messages().length).toBe(count);
@@ -559,8 +576,8 @@ describe('card page', () => {
 
       expect(initSpy).toHaveBeenCalledWith(
         'staging',
-        'test-device',
-        'test-manifest',
+        '12345678901234',
+        '0123456789abcdef0123456789abcdef',
       );
       expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', '12', '2027');
       expect(result).toEqual({
@@ -578,6 +595,16 @@ describe('card page', () => {
       });
       expect(page.box('cvv').value).toBe('');
       expect(page.box('cardNumber').value).toBe('4111 1111 1111 1111');
+    });
+
+    it('answers a tokenize with a number id, echoing the number', async () => {
+      const page = started();
+      page.fillCard(VISA, '123');
+      page.send({ v: 1, type: 'tokenize', id: 7 });
+      await waitFor(() => page.ofType('result').length > 0);
+      const results = page.ofType('result');
+      expect(results.length).toBe(1);
+      expect(results[0].id).toBe(7);
     });
 
     it('with an error, shows every box, sends a change listing them, then invalid, and never calls TSYS', () => {
