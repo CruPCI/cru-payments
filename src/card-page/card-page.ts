@@ -13,7 +13,7 @@ import {
 } from './messages';
 import { measureHeight, watchHeight } from './sizing';
 import { tokenize } from './tokenize';
-import { ErrorKey, Field, fieldErrors, FIELDS, FormRules } from './validation';
+import { ErrorKey, Field, fieldErrors, FIELDS, rulesFor } from './validation';
 
 export interface CardPageOptions {
   allowedOrigins?: string[];
@@ -41,11 +41,7 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
   const start = (init: InitMessage, origin: string, send: Send) => {
     started = true;
     const form = buildForm(doc, root, init);
-    const rules: FormRules = {
-      mode: init.mode,
-      cvv: init.cvv,
-      numberLocked: init.numberLocked === true,
-    };
+    const rules = rulesFor(init);
     let showAll = false;
     let inFlight = false;
 

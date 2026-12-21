@@ -8,7 +8,7 @@ import { Subscription } from 'rxjs/Subscription';
 import { card, encrypt, init as initTsys } from '../credit-card/credit-card';
 import { cleanInput } from '../utils/parsing';
 import { InitMessage } from './messages';
-import { FormValues, keepsSavedNumber } from './validation';
+import { FormValues, keepsSavedNumber, rulesFor } from './validation';
 
 export function tokenize(
   values: FormValues,
@@ -19,12 +19,7 @@ export function tokenize(
       cvv: cleanInput(values.cvv),
     });
   }
-  const rules = {
-    mode: init.mode,
-    cvv: init.cvv,
-    numberLocked: init.numberLocked === true,
-  };
-  if (keepsSavedNumber(values, rules)) {
+  if (keepsSavedNumber(values, rulesFor(init))) {
     // The saved card stays; only the expiry may have changed.
     return Observable.of<Record<string, unknown>>({
       unchanged: true,

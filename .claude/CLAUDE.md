@@ -19,7 +19,7 @@ TypeScript 4, webpack 4 (three UMD bundles in `dist/`: `cru-payments.js`, `cru-p
 
 There is no way to run one test file. The whole suite takes a few seconds, so run all of it.
 
-**Live tests:** the `perform live test` blocks in `tsys.spec.ts`, `ccp.spec.ts` and `src/answer-key/EP-2342/card-page-live.spec.ts` call TSYS staging and CCP staging for real. TSYS checks the `Referer` header, so always set `TSYS_REFERRER` as above. If those tests fail, check whether staging is down before you change any code.
+**Live tests:** the `perform live test` blocks in `tsys.spec.ts`, `ccp.spec.ts` and `src/card-page/card-page.spec.ts` call TSYS staging and CCP staging for real. TSYS checks the `Referer` header, so always set `TSYS_REFERRER` as above. If those tests fail, check whether staging is down before you change any code.
 
 **Preflight:** `yarn install --frozen-lockfile && yarn typecheck && TSYS_REFERRER=https://give-stage2.cru.org/ yarn test`. If that passes, the box can build and test.
 

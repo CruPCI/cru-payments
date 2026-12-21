@@ -1,6 +1,6 @@
 import { card, cvv, expiryDate } from '../credit-card/credit-card';
 import { cleanInput } from '../utils/parsing';
-import { Mode } from './messages';
+import { InitMessage, Mode } from './messages';
 
 export type Field = 'cardNumber' | 'expiryMonth' | 'expiryYear' | 'cvv';
 export type ErrorKey =
@@ -27,6 +27,15 @@ export interface FormRules {
 }
 
 export type FieldErrors = Partial<Record<Field, ErrorKey>>;
+
+// The rules the boxes are checked by, from the app's start message.
+export function rulesFor(init: InitMessage): FormRules {
+  return {
+    mode: init.mode,
+    cvv: init.cvv,
+    numberLocked: init.numberLocked === true,
+  };
+}
 
 export const FIELDS: Field[] = [
   'cardNumber',
