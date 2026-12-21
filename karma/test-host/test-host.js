@@ -21,12 +21,20 @@
     log.textContent = line + log.textContent;
   }
 
-  // The result carries the CVV; keep it off the on-page log.
-  function withoutCvv(data) {
-    if (data && typeof data === 'object' && 'cvv' in data) {
-      return Object.assign({}, data, { cvv: '[REDACTED]' });
+  // The result carries card data; keep it off the on-page log.
+  const CARD_FIELDS = ['cvv', 'bin', 'expiryMonth', 'expiryYear'];
+
+  function redactCardData(data) {
+    if (!data || typeof data !== 'object') {
+      return data;
     }
-    return data;
+    const copy = Object.assign({}, data);
+    CARD_FIELDS.forEach((field) => {
+      if (field in copy) {
+        copy[field] = '[REDACTED]';
+      }
+    });
+    return copy;
   }
 
   function post(message) {
@@ -96,7 +104,7 @@
       return;
     }
     const data = event.data;
-    write('received', withoutCvv(data));
+    write('received', redactCardData(data));
     if (!data || typeof data !== 'object') {
       return;
     }
