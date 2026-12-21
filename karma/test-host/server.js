@@ -19,6 +19,7 @@ const FILES = {
     file: 'test-host.js',
     type: 'text/javascript; charset=utf-8',
   },
+  '/test-host.css': { file: 'test-host.css', type: 'text/css; charset=utf-8' },
 };
 const HEADERS = {
   'Content-Security-Policy':

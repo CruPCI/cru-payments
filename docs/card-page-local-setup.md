@@ -98,7 +98,9 @@ in the PR.
 
 The test host is a small local page at `https://localhost.cru.org:3001/`. It
 plays the part of the app: it shows the card page in a frame, sends the start
-message, asks for a token, and lists every message the card page sends back.
+message, asks for a token, and lists every message in both directions as a plain
+sentence, newest first. Click a row to see the whole message. The log hides
+the security code, first 6 digits and expiry.
 It lives in `karma/test-host/` and never ships.
 
 The test host uses https with the same self-signed certificate as the card
@@ -142,21 +144,24 @@ its own, so it is not safe for normal browsing.
    `ready`.
 5. Type a test card and click "Get token". Try each mode:
 
-   - **full:** type `4111111111111111`, pick a month and a year in the future,
-     and type CVV `123`. Expected: a `result` message with a `tsepToken` that
-     is not the card number, `bin` `411111`, and a `maskedCardNumber` ending
-     in `1111`.
-   - **cvv-only:** type `123`. Expected: a `result` with only `cvv`.
-   - **edit:** leave the number empty. Expected: a `result` with
-     `unchanged: true` and the saved month and year. Then type a new test card
+   - **Full:** type `4111111111111111`, pick a month and a year in the future,
+     and type CVV `123`. Expected: a green `result` row with a `tsepToken`
+     that is not the card number and a `maskedCardNumber` ending in `1111`.
+     The `bin`, `cvv` and expiry show as `[REDACTED]`.
+   - **Security code only:** type `123`. Expected: a `result` with only
+     `cvv` (shown as `[REDACTED]`) and no token.
+   - **Edit saved card:** the "Saved card" settings appear. Leave the number
+     empty. Expected: a `result` with `unchanged: true` and the saved month
+     and year. Then type a new test card
      and click "Get token" again. Expected: a `result` with a token, like
      full mode.
-   - **edit with "Number locked":** you can't type in the number box, and the
-     `result` is always `unchanged: true`.
-   - **Spanish:** pick `es` and click "Start". The labels and errors are in
+   - **Edit saved card with "Lock card number":** you can't type in the
+     number box, and the `result` is always `unchanged: true`.
+   - **Spanish:** pick Spanish and click "Start". The labels and errors are in
      Spanish.
    - **Errors:** click "Get token" with empty boxes. Expected: every box shows
-     its error, then a `change` message and `error` with code `invalid`.
+     its error, then a `change` message and a red `error` row with code
+     `invalid`.
      The frame grows to fit the errors (`resize`).
 
 If a `tokenize` gives `error` with code `tokenize-failed`, check that

@@ -2,6 +2,7 @@
 // server.js exports on a free port, so it never takes the real port 3001.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import net from 'node:net';
@@ -60,13 +61,40 @@ function rawGet(path, method = 'GET') {
   });
 }
 
-test('serves the test host page and its script', async () => {
-  for (const path of ['/', '/index.html', '/test-host.js']) {
+test('serves the test host page, its script and its styles', async () => {
+  const types = {
+    '/': 'text/html; charset=utf-8',
+    '/index.html': 'text/html; charset=utf-8',
+    '/test-host.js': 'text/javascript; charset=utf-8',
+    '/test-host.css': 'text/css; charset=utf-8',
+  };
+  for (const [path, type] of Object.entries(types)) {
     const response = await rawGet(path);
     assert.equal(response.status, 200, path);
     assert.match(response.head, /Content-Security-Policy:/i, path);
     assert.match(response.head, /X-Content-Type-Options: nosniff/i, path);
+    const contentType = response.head.match(/^Content-Type: (.*)$/im);
+    assert.equal(contentType && contentType[1], type, path);
   }
+});
+
+test('sends the styles file as it is on disk', async () => {
+  // http.get undoes chunked encoding, which the raw request leaves in the body.
+  const body = await new Promise((resolve, reject) => {
+    http
+      .get(`http://127.0.0.1:${port}/test-host.css`, (response) => {
+        assert.equal(response.statusCode, 200);
+        let text = '';
+        response.setEncoding('utf8');
+        response.on('data', (chunk) => (text += chunk));
+        response.on('end', () => resolve(text));
+      })
+      .on('error', reject);
+  });
+  assert.equal(
+    body,
+    readFileSync(path.join(path.dirname(SERVER), 'test-host.css'), 'utf8'),
+  );
 });
 
 test('stays up after bad requests', async () => {
@@ -94,6 +122,11 @@ test('refuses every other path, in any spelling or case', async () => {
     '/index.html%00.js',
     '/%00',
     '/test-host.js%2500',
+    '/test-host.css%00',
+    '/Test-Host.css',
+    '/test-host.CSS',
+    '/test-host.css/',
+    '/../test-host/test-host.css',
     '/../package.json',
     '/%2e%2e/package.json',
     '/%2e%2e%2fpackage.json',
@@ -112,7 +145,7 @@ test('refuses every other path, in any spelling or case', async () => {
   }
 });
 
-test('never serves anything but the two files, even for a host-like path', async () => {
+test('never serves anything but the three files, even for a host-like path', async () => {
   // //server.js parses as a host called server.js with the path /, so it gets the page.
   const index = await rawGet('/index.html');
   for (const path of [
