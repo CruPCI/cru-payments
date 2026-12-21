@@ -2,18 +2,19 @@
 
 ## Stack and commands
 
-Cru Payments is a small browser library published to npm as `@cruglobal/cru-payments`. It checks card and bank details, swaps card numbers for a TSYS token, and encrypts bank account numbers with a key from CCP. It has no server and no stage site of its own. Give Site, ERT and Summer Missions load it on their payment pages.
+Cru Payments is a small browser library published to npm as `@cruglobal/cru-payments`. It checks card and bank details, swaps card numbers for a TSYS token, and encrypts bank account numbers with a key from CCP. Give Site, ERT and Summer Missions load it on their payment pages. The library has no server and no stage site of its own. The one exception is the card page in `src/card-page/` (Donor Card Safety): a small page Cru will host at pay.cru.org, which apps show in a frame. Today it runs only on a developer's laptop, and none of it ships in the npm package.
 
 TypeScript 4, webpack 4 (three UMD bundles in `dist/`: `cru-payments.js`, `cru-payments-cc.js`, `cru-payments-ba.js`), rxjs 5, jsencrypt, Karma with Jasmine in headless Chrome. Node and Yarn 1 versions are in `.tool-versions`. Use Yarn, never npm.
 
-| Task            | Command                                                           |
-| --------------- | ----------------------------------------------------------------- |
-| Install         | `yarn install --frozen-lockfile`                                  |
-| Test everything | `TSYS_REFERRER=https://give-stage2.cru.org/ yarn test`            |
-| Lint            | `yarn lint`, `yarn format:check`                                  |
-| Typecheck       | `yarn typecheck`                                                  |
-| Build           | `yarn build`                                                      |
-| Dev server      | `yarn start` (serves the bundles on port 3000, which TSYS allows) |
+| Task            | Command                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install         | `yarn install --frozen-lockfile`                                                                                                            |
+| Test everything | `TSYS_REFERRER=https://give-stage2.cru.org/ yarn test`                                                                                      |
+| Lint            | `yarn lint`, `yarn format:check`                                                                                                            |
+| Typecheck       | `yarn typecheck`                                                                                                                            |
+| Build           | `yarn build`                                                                                                                                |
+| Dev server      | `yarn start` (serves the bundles on port 3000, which TSYS allows)                                                                           |
+| Card page       | `yarn start:card-page` (https://localhost.cru.org:3000/card/v1/, also port 3000, so run one at a time; see `docs/card-page-local-setup.md`) |
 
 There is no way to run one test file. The whole suite takes a few seconds, so run all of it.
 
@@ -73,6 +74,7 @@ The exact paths are `human_approval` in `.claude/review/config.yml`, and `.githu
 - Card, bank, TSYS and CCP code and its tests: `src/`
 - What ships to npm: `package.json`, `yarn.lock`, `webpack.config.js`, `tsconfig.json`, `.npmignore`, `.tool-versions`
 - The live TSYS test setup: `karma.conf.js`, `karma/`
+- The card page's server and the headers it sends: `webpack.card-page.config.js` (the header values are in `src/card-page/headers.ts`)
 - The guardrail files: `.github/`, `.husky/`, `.claude/`, `CLAUDE.md`, `AGENTS.md`, the gitleaks files, the ESLint config and `lint-staged.config.mjs` (what the pre-commit hook checks)
 
 ## Do-not-touch list
