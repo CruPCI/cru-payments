@@ -159,7 +159,7 @@ test('still sends init when the manifest request fails, for modes that need no T
   assert.equal(host.posted[0].targetOrigin, CARD_ORIGIN);
 });
 
-test('logs a received result with the CVV hidden and every other field shown', async () => {
+test('logs a received result with the card data hidden and every other field shown', async () => {
   const host = loadHost();
   host.elements.start.fire('click');
   host.frames[0].fire('load');
@@ -174,28 +174,33 @@ test('logs a received result with the CVV hidden and every other field shown', a
     maskedCardNumber: '************1111',
     bin: '411111',
     cardType: 'Visa',
-    expiryMonth: '12',
-    expiryYear: '2027',
+    expiryMonth: '07',
+    expiryYear: '2031',
     cvv: '9876',
   };
+  const before = JSON.stringify(result);
   host.message(result, host.frames[0]);
   host.message({ v: 1, type: 'result', id: 2, cvv: '5432' }, host.frames[0]);
 
   const log = host.elements.log.textContent;
-  assert.doesNotMatch(log, /9876|5432/);
-  assert.match(log, /"cvv":"\[REDACTED\]"/);
+  assert.doesNotMatch(log, /9876|5432|411111|2031|"07"/);
+  for (const field of ['cvv', 'bin', 'expiryMonth', 'expiryYear']) {
+    assert.ok(log.includes(`"${field}":"[REDACTED]"`), field);
+  }
   for (const field of [
     '"tsepToken":"aNWEmSu7RRFa1111"',
     '"transactionId":"TX-ABC"',
     '"maskedCardNumber":"************1111"',
-    '"bin":"411111"',
     '"cardType":"Visa"',
-    '"expiryMonth":"12"',
-    '"expiryYear":"2027"',
+    '"type":"result","id":1',
   ]) {
     assert.ok(log.includes(field), field);
   }
-  assert.equal(result.cvv, '9876', 'the message itself is not changed');
+  assert.equal(
+    JSON.stringify(result),
+    before,
+    'the message itself is not changed',
+  );
 });
 
 test('logs messages with no CVV as they are', async () => {
