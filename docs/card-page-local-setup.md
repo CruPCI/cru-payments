@@ -131,8 +131,9 @@ its own, so it is not safe for normal browsing.
    A Chrome window opens on `http://localhost.cru.org:3001/`.
 
 4. Pick a mode, a language and the other options, then click "Start". The
-   card page loads in the frame, sends `ready`, and the test host sends the
-   start message with the TSYS staging manifest.
+   card page loads in the frame, the test host sends it the start message
+   (`init`) with the TSYS staging manifest, and the card page answers
+   `ready`.
 5. Type a test card and click "Get token". Try each mode:
 
    - **full:** type `4111111111111111`, pick a month and a year in the future,

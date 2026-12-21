@@ -92,10 +92,7 @@
     if (!data || typeof data !== 'object') {
       return;
     }
-    if (data.type === 'ready') {
-      setHeight(data.height);
-      sendInit();
-    } else if (data.type === 'resize') {
+    if (data.type === 'ready' || data.type === 'resize') {
       setHeight(data.height);
     }
   });
@@ -109,6 +106,8 @@
     frame.src = CARD_URL;
     frame.width = '100%';
     frame.style.border = '1px dashed #999';
+    // The page answers ready only after init, so send init once the frame has loaded.
+    frame.addEventListener('load', sendInit);
     slot.appendChild(frame);
     write('host', { start: CARD_URL });
   });
