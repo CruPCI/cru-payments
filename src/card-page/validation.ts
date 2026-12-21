@@ -37,10 +37,18 @@ export const FIELDS: Field[] = [
 
 // Each check returns the first failing key in give-web's ng-messages order, or null.
 
-function cardNumberError(number: string): ErrorKey | null {
-  if (!number) {
+// The box is empty only when nothing but spaces is in it. Letters are not empty:
+// they fail minLength next, as in give-web.
+function isEmpty(value: string): boolean {
+  return value.trim() === '';
+}
+
+// Takes the box's value as typed, so letters are not mistaken for an empty box.
+function cardNumberError(typed: string): ErrorKey | null {
+  if (isEmpty(typed)) {
     return 'required';
   }
+  const number = cleanInput(typed);
   if (!card.validate.minLength(number)) {
     return 'minLength';
   }
@@ -104,14 +112,13 @@ function yearError(year: string): ErrorKey | null {
   return null;
 }
 
-// Edit mode keeps the saved card when the number is left empty (or locked).
+// Edit mode keeps the saved card when the number box is empty (or locked).
 export function keepsSavedNumber(
   values: FormValues,
   rules: FormRules,
 ): boolean {
   return (
-    rules.mode === 'edit' &&
-    (rules.numberLocked || cleanInput(values.cardNumber) === '')
+    rules.mode === 'edit' && (rules.numberLocked || isEmpty(values.cardNumber))
   );
 }
 
@@ -134,7 +141,7 @@ export function fieldErrors(values: FormValues, rules: FormRules): FieldErrors {
   const year = values.expiryYear.trim();
 
   const found: [Field, ErrorKey | null][] = [
-    ['cardNumber', keepNumber ? null : cardNumberError(number)],
+    ['cardNumber', keepNumber ? null : cardNumberError(values.cardNumber)],
     ['expiryMonth', monthError(month, year)],
     ['expiryYear', yearError(year)],
   ];
