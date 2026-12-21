@@ -224,6 +224,32 @@ test('still sends init when the manifest request fails, for modes that need no T
   assert.equal(host.posted[0].targetOrigin, CARD_ORIGIN);
 });
 
+test('sends cvv true in cvv-only mode even when the hidden security code box is unchecked', async () => {
+  const host = loadHost();
+  host.elements.cvv.checked = false;
+  host.elements.mode.value = 'cvv-only';
+  host.elements.mode.fire('change');
+  host.elements.start.fire('click');
+  host.frames[0].fire('load');
+  await settle();
+
+  assert.equal(host.posted.length, 1);
+  assert.equal(host.posted[0].message.mode, 'cvv-only');
+  assert.equal(host.posted[0].message.cvv, true);
+});
+
+test('sends cvv false in full mode when the security code box is unchecked', async () => {
+  const host = loadHost();
+  host.elements.cvv.checked = false;
+  host.elements.start.fire('click');
+  host.frames[0].fire('load');
+  await settle();
+
+  assert.equal(host.posted.length, 1);
+  assert.equal(host.posted[0].message.mode, 'full');
+  assert.equal(host.posted[0].message.cvv, false);
+});
+
 test('logs a received result with the card data hidden and every other field shown', async () => {
   const host = await startedHost();
 

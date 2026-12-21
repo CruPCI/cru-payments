@@ -176,7 +176,7 @@
       type: 'init',
       mode: byId('mode').value,
       language: byId('language').value,
-      cvv: byId('cvv').checked,
+      cvv: byId('mode').value === 'cvv-only' || byId('cvv').checked,
       env: 'staging',
     };
     if (init.mode === 'edit') {
