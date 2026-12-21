@@ -145,7 +145,7 @@ For the agents. Not public API; no npm release or version bump, because nothing 
 - The result includes `bin` (first 6). The handbook's message contract includes it, and cortex_gateway passes it to reCAPTCHA Enterprise as `card_bin` (`app/controllers/concerns/recaptcha.rb`). give-web only sends `security-code` when it also has `card-bin` (`order.service.js` `submit`), so dropping it would break Give later.
 - Name on card stays in the app.
 - EP-2342 owns the page's half of the message contract (shapes, `v: 1`, the page's origin allowlist). EP-2343 keeps the `cardFields` helper and the app-side origin and source checks. The developer agreed to this split.
-- Deliberate exception to CLAUDE.md's "Card data goes only to TSYS": the `result` message hands the CVV, `bin`, last four and expiry to the approved parent origin at submit, as the ticket ("hands it over only at submit") and the handbook's contract require. The full number still goes only to TSYS. The CLAUDE.md wording is left unchanged in this ticket. Raise it in the PR for the human approver.
+- Deliberate exception to CLAUDE.md's "Card data goes only to TSYS": the `result` message hands the CVV, `bin`, last four and expiry to the approved parent origin at submit, as the ticket ("hands it over only at submit") and the handbook's contract require. The full number still goes only to TSYS. After review, CLAUDE.md names this one exception (the developer agreed). Raise it in the PR for the human approver.
 - No error reporting is added. The CSP `connect-src` allows only the TSYS host, and the only errors are the fixed `error` codes sent to the parent.
 
 **Files (expected)**
