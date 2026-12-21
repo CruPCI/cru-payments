@@ -1,5 +1,5 @@
 // Dev-only (EP-2342): plays the app around the card page so a developer can try every mode by hand.
-// Runs in the browser on http://localhost.cru.org:3001. Use test card numbers only.
+// Runs in the browser on https://localhost.cru.org:3001. Use test card numbers only.
 /* global window, document */
 (function () {
   'use strict';
@@ -19,6 +19,14 @@
   function write(label, data) {
     const line = label + ' ' + JSON.stringify(data) + '\n';
     log.textContent = line + log.textContent;
+  }
+
+  // The result carries the CVV; keep it off the on-page log.
+  function withoutCvv(data) {
+    if (data && typeof data === 'object' && 'cvv' in data) {
+      return Object.assign({}, data, { cvv: '[REDACTED]' });
+    }
+    return data;
   }
 
   function post(message) {
@@ -88,7 +96,7 @@
       return;
     }
     const data = event.data;
-    write('received', data);
+    write('received', withoutCvv(data));
     if (!data || typeof data !== 'object') {
       return;
     }

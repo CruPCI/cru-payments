@@ -50,7 +50,7 @@ The guest list (the `frame-ancestors` part of the `Content-Security-Policy`
 header) lists the sites that may show the card page in a frame. For local
 work it has two sites: give-web's local address,
 `https://localhost.cru.org:9000`, and the test host,
-`http://localhost.cru.org:3001`.
+`https://localhost.cru.org:3001`.
 
 The card page may only connect to TSYS (`connect-src`). It does not fetch the
 TSYS setup info (the manifest) itself. The app sends it in the start message.
@@ -88,7 +88,7 @@ Then, in Chrome:
    Expected: the frame is blocked, and the console shows:
 
    ```
-   Refused to frame 'https://localhost.cru.org:3000/' because an ancestor violates the following Content Security Policy directive: "frame-ancestors https://localhost.cru.org:9000 http://localhost.cru.org:3001".
+   Refused to frame 'https://localhost.cru.org:3000/' because an ancestor violates the following Content Security Policy directive: "frame-ancestors https://localhost.cru.org:9000 https://localhost.cru.org:3001".
    ```
 
 When you're done, stop both servers. Write down the result of steps 2 and 3
@@ -96,10 +96,16 @@ in the PR.
 
 ## Try each mode with the test host
 
-The test host is a small local page at `http://localhost.cru.org:3001/`. It
+The test host is a small local page at `https://localhost.cru.org:3001/`. It
 plays the part of the app: it shows the card page in a frame, sends the start
 message, asks for a token, and lists every message the card page sends back.
 It lives in `karma/test-host/` and never ships.
+
+The test host uses https with the same self-signed certificate as the card
+page. webpack-dev-server makes that certificate the first time
+`yarn start:card-page` runs, so run that once before `yarn card-page:host`.
+If you open the test host in a normal browser, it may ask you to accept the
+certificate for port 3001.
 
 ### Why the window is special
 
@@ -128,7 +134,7 @@ its own, so it is not safe for normal browsing.
    yarn card-page:chrome
    ```
 
-   A Chrome window opens on `http://localhost.cru.org:3001/`.
+   A Chrome window opens on `https://localhost.cru.org:3001/`.
 
 4. Pick a mode, a language and the other options, then click "Start". The
    card page loads in the frame, the test host sends it the start message

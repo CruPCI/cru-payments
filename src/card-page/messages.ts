@@ -34,7 +34,7 @@ const ENVS: Env[] = ['staging', 'production'];
 const ALLOWED_ORIGINS: { [host: string]: string[] } = {
   'localhost.cru.org:3000': [
     'https://localhost.cru.org:9000',
-    'http://localhost.cru.org:3001',
+    'https://localhost.cru.org:3001',
   ],
   'pay-stage.cru.org': ['https://give-stage2.cru.org'],
   'pay.cru.org': ['https://give.cru.org'],
@@ -66,8 +66,8 @@ export function makeSend(parent: Window, origin: string): Send {
   };
 }
 
-function isNonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value !== '';
+function matches(value: unknown, pattern: RegExp): value is string {
+  return typeof value === 'string' && pattern.test(value);
 }
 
 function oneOf<T extends string>(value: unknown, list: T[]): value is T {
@@ -143,8 +143,8 @@ export function parseInit(data: unknown): InitMessage | null {
   if (callsTsys) {
     if (
       !oneOf(data.env, ENVS) ||
-      !isNonEmptyString(data.deviceId) ||
-      !isNonEmptyString(data.manifest)
+      !matches(data.deviceId, /^\d+$/) ||
+      !matches(data.manifest, /^[0-9a-fA-F]+$/)
     ) {
       return null;
     }

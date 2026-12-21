@@ -10,6 +10,10 @@ import { cleanInput } from '../utils/parsing';
 import { InitMessage } from './messages';
 import { FormValues, keepsSavedNumber, rulesFor } from './validation';
 
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value !== '';
+}
+
 export function tokenize(
   values: FormValues,
   init: InitMessage,
@@ -52,14 +56,20 @@ export function tokenize(
             return;
           }
           const token = response && response.tsepToken;
-          if (typeof token !== 'string' || token === '') {
+          const transactionId = response && response.transactionID;
+          const maskedCardNumber = response && response.maskedCardNumber;
+          if (
+            !isNonEmptyString(token) ||
+            !isNonEmptyString(transactionId) ||
+            !isNonEmptyString(maskedCardNumber)
+          ) {
             fail();
             return;
           }
           const result: Record<string, unknown> = {
             tsepToken: token,
-            transactionId: response.transactionID,
-            maskedCardNumber: response.maskedCardNumber,
+            transactionId,
+            maskedCardNumber,
             bin: number.slice(0, 6),
             cardType: card.info.type(number),
             expiryMonth: values.expiryMonth,

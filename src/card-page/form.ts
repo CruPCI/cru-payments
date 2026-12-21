@@ -24,32 +24,33 @@ interface Box {
 
 const YEARS_SHOWN = 20;
 
-// give-web's creditCardNumber: how each brand's digits are grouped. The groups add up to the brand's length.
+// give-web's creditCardNumber: how each brand's digits are grouped. Lengths come from card-types.ts.
 const NUMBER_GROUPS: { [brand: string]: number[] } = {
-  Visa: [4, 4, 4, 4],
-  MasterCard: [4, 4, 4, 4],
-  Discover: [4, 4, 4, 4],
   'American Express': [4, 6, 5],
   'Diners Club': [4, 6, 4],
 };
+const DEFAULT_GROUPS = [4, 4, 4, 4];
 
-// The number spaced for its brand and cut to the brand's length, or null for an unknown brand,
-// which is left as typed.
+// The number spaced for its brand and cut to the brand's longest length, or null for an
+// unknown brand, which is left as typed.
 function groupNumber(typed: string): string | null {
-  const brand = card.info.type(typed);
-  if (!Object.prototype.hasOwnProperty.call(NUMBER_GROUPS, brand)) {
+  const lengths = card.info.expectedLengthForType(typed);
+  if (!lengths) {
     return null;
   }
-  const digits = stripNonDigits(typed);
+  const brand = card.info.type(typed);
+  const groups = Object.prototype.hasOwnProperty.call(NUMBER_GROUPS, brand)
+    ? NUMBER_GROUPS[brand]
+    : DEFAULT_GROUPS;
+  const digits = stripNonDigits(typed).slice(0, Math.max(...lengths));
   const parts: string[] = [];
   let start = 0;
-  NUMBER_GROUPS[brand].forEach((size) => {
-    const part = digits.slice(start, start + size);
-    if (part) {
-      parts.push(part);
-    }
+  // Past the end of the pattern, groups of 4, so a longer length never drops digits.
+  for (let index = 0; start < digits.length; index++) {
+    const size = index < groups.length ? groups[index] : 4;
+    parts.push(digits.slice(start, start + size));
     start += size;
-  });
+  }
   return parts.join(' ');
 }
 

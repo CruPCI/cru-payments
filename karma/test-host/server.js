@@ -1,11 +1,16 @@
 // Dev-only (EP-2342): serves the local test host page that plays the app around the card page.
-// Plain node:http, no dependencies. It serves only the files listed below, and only to this laptop.
-const http = require('node:http');
+// Plain node:https, no dependencies. It serves only the files listed below, and only to this laptop.
+const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const PORT = 3001;
 const ROOT = __dirname;
+// The self-signed key and cert webpack-dev-server makes the first time `yarn start:card-page` runs.
+const CERT_FILE = path.join(
+  __dirname,
+  '../../node_modules/.cache/webpack-dev-server/server.pem',
+);
 // The only files it serves. Anything else, in any spelling or case, is a 404.
 const FILES = {
   '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
@@ -71,24 +76,43 @@ function safeHandle(req, res) {
   }
 }
 
-// localhost.cru.org maps to both 127.0.0.1 and ::1 in /etc/hosts, so listen on both, loopback only.
-const loopbacks = ['127.0.0.1', '::1'];
-let listening = 0;
-loopbacks.forEach((host) => {
-  const server = http.createServer(safeHandle);
-  server.on('error', (err) => {
-    if (host === '::1' && err.code === 'EADDRNOTAVAIL') {
-      return; // No IPv6 loopback on this machine; 127.0.0.1 is enough.
-    }
+function listen() {
+  let pem;
+  try {
+    pem = fs.readFileSync(CERT_FILE);
+  } catch {
     console.error(
-      `Test host could not listen on ${host}:${PORT}: ${err.message}`,
+      'No certificate found. Run `yarn start:card-page` once first, then try again.',
     );
     process.exit(1);
+  }
+
+  // localhost.cru.org maps to both 127.0.0.1 and ::1 in /etc/hosts, so listen on both, loopback only.
+  const loopbacks = ['127.0.0.1', '::1'];
+  let listening = 0;
+  loopbacks.forEach((host) => {
+    const server = https.createServer({ key: pem, cert: pem }, safeHandle);
+    server.on('error', (err) => {
+      if (host === '::1' && err.code === 'EADDRNOTAVAIL') {
+        return; // No IPv6 loopback on this machine; 127.0.0.1 is enough.
+      }
+      console.error(
+        `Test host could not listen on ${host}:${PORT}: ${err.message}`,
+      );
+      process.exit(1);
+    });
+    server.listen(PORT, host, () => {
+      listening += 1;
+      if (listening === 1) {
+        console.log(`Test host: https://localhost.cru.org:${PORT}/`);
+      }
+    });
   });
-  server.listen(PORT, host, () => {
-    listening += 1;
-    if (listening === 1) {
-      console.log(`Test host: http://localhost.cru.org:${PORT}/`);
-    }
-  });
-});
+}
+
+// Only `yarn card-page:host` listens; tests require this file for the handler alone.
+if (require.main === module) {
+  listen();
+}
+
+module.exports = { handle: safeHandle };

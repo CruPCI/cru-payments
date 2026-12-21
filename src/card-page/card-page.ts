@@ -20,10 +20,6 @@ export interface CardPageOptions {
   parent?: Window;
 }
 
-function isMessageId(id: unknown): id is string | number {
-  return typeof id === 'string' || typeof id === 'number';
-}
-
 export function showCardPage(doc: Document, options?: CardPageOptions): void {
   const root = doc.getElementById('card-page');
   if (!root) {
@@ -107,7 +103,7 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
         !isMessageObject(data) ||
         data.v !== 1 ||
         data.type !== 'tokenize' ||
-        !isMessageId(data.id)
+        (typeof data.id !== 'string' && typeof data.id !== 'number')
       ) {
         return;
       }

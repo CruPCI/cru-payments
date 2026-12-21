@@ -2,7 +2,7 @@
 // It opens the local test host (EP-2342), which shows the card page in a frame.
 // It accepts self-signed certs, so use it only for this hand test; .npmignore keeps karma/ out of the package.
 
-const TEST_HOST_URL = 'http://localhost.cru.org:3001/';
+const TEST_HOST_URL = 'https://localhost.cru.org:3001/';
 const TSYS_HOST = 'stagegw.transnox.com';
 
 async function main() {
