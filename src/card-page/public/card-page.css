@@ -115,6 +115,30 @@ body {
   padding-right: calc(var(--card-logo-width) + 20px);
 }
 
+/* The number mask (give-web's maskedNumber): the input's own text is hidden
+   and an overlay shows **** **** **** and the last 4. The left edge matches
+   the input's border and padding. */
+.card-number-wrap input.is-masked {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.card-number-mask {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  color: var(--card-text-color);
+  font-feature-settings: 'calt' 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  white-space: pre;
+}
+
+/* The CVV shows as dots when its box isn't focused (give-web's is-cvv-masked). */
+.card-field input.is-cvv-masked {
+  -webkit-text-security: disc;
+}
+
 .card-brand-logo {
   position: absolute;
   top: 50%;

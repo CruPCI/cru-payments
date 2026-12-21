@@ -1,4 +1,6 @@
 // Builds the card boxes and reads their values. Card data stays in the inputs; nothing here keeps a copy.
+import { card } from '../credit-card/credit-card';
+import { stripNonDigits } from '../utils/parsing';
 import { brandLogo } from './logos';
 import { InitMessage } from './messages';
 import { errorText, TEXT } from './text';
@@ -21,6 +23,80 @@ interface Box {
 }
 
 const YEARS_SHOWN = 20;
+
+// give-web's creditCardNumber: how each brand's digits are grouped. The groups add up to the brand's length.
+const NUMBER_GROUPS: { [brand: string]: number[] } = {
+  Visa: [4, 4, 4, 4],
+  MasterCard: [4, 4, 4, 4],
+  Discover: [4, 4, 4, 4],
+  'American Express': [4, 6, 5],
+  'Diners Club': [4, 6, 4],
+};
+
+// The number spaced for its brand and cut to the brand's length, or null for an unknown brand,
+// which is left as typed.
+function groupNumber(typed: string): string | null {
+  const brand = card.info.type(typed);
+  if (!Object.prototype.hasOwnProperty.call(NUMBER_GROUPS, brand)) {
+    return null;
+  }
+  const digits = stripNonDigits(typed);
+  const parts: string[] = [];
+  let start = 0;
+  NUMBER_GROUPS[brand].forEach((size) => {
+    const part = digits.slice(start, start + size);
+    if (part) {
+      parts.push(part);
+    }
+    start += size;
+  });
+  return parts.join(' ');
+}
+
+// Where the caret goes in value so that the same number of digits sits before it.
+function caretAfterDigits(value: string, digitCount: number): number {
+  if (digitCount === 0) {
+    return 0;
+  }
+  let seen = 0;
+  for (let index = 0; index < value.length; index++) {
+    if (value[index] >= '0' && value[index] <= '9') {
+      seen++;
+      if (seen === digitCount) {
+        return index + 1;
+      }
+    }
+  }
+  return value.length;
+}
+
+// Spaces the number as the donor types and keeps the caret after the same digit.
+function spaceNumberOnInput(doc: Document, input: HTMLInputElement): void {
+  input.addEventListener('input', () => {
+    const typed = input.value;
+    const grouped = groupNumber(typed);
+    if (grouped === null || grouped === typed) {
+      return;
+    }
+    const caret = input.selectionStart;
+    const digitsBeforeCaret =
+      caret === null ? null : stripNonDigits(typed.slice(0, caret)).length;
+    input.value = grouped;
+    if (doc.activeElement === input && digitsBeforeCaret !== null) {
+      const position = caretAfterDigits(grouped, digitsBeforeCaret);
+      input.setSelectionRange(position, position);
+    }
+  });
+}
+
+// Shows the CVV as dots (stylesheet class) whenever its box isn't focused, like give-web's is-cvv-masked.
+function maskCvvWhenNotFocused(input: HTMLInputElement): void {
+  input.classList.add('is-cvv-masked');
+  input.addEventListener('focus', () =>
+    input.classList.remove('is-cvv-masked'),
+  );
+  input.addEventListener('blur', () => input.classList.add('is-cvv-masked'));
+}
 
 function textInput(doc: Document, autocomplete: string): HTMLInputElement {
   const input = doc.createElement('input');
@@ -104,6 +180,10 @@ export function buildForm(
   // Holds the number input and the brand logo, which sits inside the box on the right.
   let numberWrap: HTMLElement | null = null;
   let shownBrand = '';
+  // Covers the number with **** **** **** and its last 4 while it isn't focused, like give-web's
+  // maskedNumber. Its text is made from the input's value each time; no other copy is kept.
+  let updateNumberMask = (): void => undefined;
+  let numberHasError = false;
 
   if (init.mode !== 'cvv-only') {
     root.appendChild(numberRow);
@@ -122,6 +202,32 @@ export function buildForm(
     (numberInput.parentNode as HTMLElement).insertBefore(wrap, numberInput);
     wrap.appendChild(numberInput);
     numberWrap = wrap;
+
+    spaceNumberOnInput(doc, numberInput);
+
+    const mask = doc.createElement('span');
+    mask.className = 'card-number-mask';
+    mask.setAttribute('aria-hidden', 'true');
+    mask.hidden = true;
+    wrap.appendChild(mask);
+    let numberFocused = false;
+    updateNumberMask = () => {
+      const value = numberInput.value;
+      const show = !numberFocused && value.trim() !== '' && !numberHasError;
+      numberInput.classList.toggle('is-masked', show);
+      mask.textContent = show
+        ? '**** **** **** ' + stripNonDigits(value).slice(-4)
+        : '';
+      mask.hidden = !show;
+    };
+    numberInput.addEventListener('focus', () => {
+      numberFocused = true;
+      updateNumberMask();
+    });
+    numberInput.addEventListener('blur', () => {
+      numberFocused = false;
+      updateNumberMask();
+    });
 
     const months = strings.MONTHS.map((name, index): [string, string] => {
       const value = (index < 9 ? '0' : '') + String(index + 1);
@@ -160,9 +266,9 @@ export function buildForm(
   }
 
   if (init.cvv) {
-    boxes.push(
-      addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, textInput(doc, 'cc-csc')),
-    );
+    const cvvInput = textInput(doc, 'cc-csc');
+    maskCvvWhenNotFocused(cvvInput);
+    boxes.push(addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, cvvInput));
   }
 
   const boxFor = (field: Field): Box | undefined =>
@@ -194,6 +300,9 @@ export function buildForm(
 
     showErrors: (errors, fields) => {
       const cardNumber = valueOf('cardNumber');
+      // Like give-web, the mask follows whether the number is valid, shown or not.
+      numberHasError = !!errors.cardNumber;
+      updateNumberMask();
       boxes.forEach(({ field, input, error }) => {
         const key = fields.indexOf(field) !== -1 ? errors[field] : undefined;
         const text = key ? errorText(field, key, strings, cardNumber) : '';
