@@ -180,7 +180,7 @@ interface CardFields {
 - **Events:**
   - `ready` fires after the page's `ready`.
   - `change` copies only `valid`, `brand` and `errors` into a new object. Never pass the page's object through.
-  - `error` fires for `bad-init`, `not-started` and errors with no `id`.
+  - `error` fires for `bad-init` (the only page error accepted with no `id`) and the helper's own `not-started`. Helper-only codes are never accepted from the page (review fix, Dec 23).
 - **`tokenize()`:**
   - Before `ready`, it rejects with `not-ready`.
   - It generates an increasing numeric `id`.
