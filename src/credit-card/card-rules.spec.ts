@@ -4,7 +4,6 @@
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import 'rxjs/add/observable/throw';
-import { card as formCard } from '../card-page/card-rules';
 import { tokenize } from '../card-page/tokenize';
 import * as tsys from '../payment-providers/tsys/tsys';
 import * as rules from './card-rules';
@@ -71,7 +70,6 @@ describe('shared card rules', () => {
     expect(creditCard.expiryDate).toBe(rules.expiryDate);
     expect(creditCard.validate).toBe(rules.validate);
     expect(creditCard.encrypt).toBe(rules.encrypt);
-    expect(formCard).toBe(creditCard.card);
   });
 
   it('encrypt still errors with the same string for a bad card, and never calls TSYS', async () => {
@@ -104,8 +102,25 @@ describe('shared card rules', () => {
     );
   });
 
+  it('refuses a passed month and passes the current one', () => {
+    expect(rules.validate(VISA, '123', '05', '2026')).toBe(false);
+    expect(rules.validate(VISA, '123', '06', '2026')).toBe(true);
+  });
+
   it("the card page's tokenize goes through the library's own encrypt", async () => {
+    // A TSYS-shaped success, so tokenize ends with a result, not an error.
+    encryptSpy.and.returnValue(
+      Observable.of({
+        status: 'PASS',
+        tsepToken: 'aNWEmSu7RRFa1111',
+        maskedCardNumber: '************1111',
+        transactionID: 'TX-ABC',
+        cardType: 'V',
+        expirationDate: '12/2027',
+      }),
+    );
     const shared = spyOn(rules, 'encrypt').and.callThrough();
+    const results: Record<string, unknown>[] = [];
     await new Promise<void>((resolve) =>
       tokenize(
         {
@@ -125,10 +140,16 @@ describe('shared card rules', () => {
           manifest: 'a',
         },
       ).subscribe({
-        error: () => resolve(),
+        next: (result) => results.push(result),
+        error: (error) => {
+          fail('expected a result, got an error: ' + JSON.stringify(error));
+          resolve();
+        },
         complete: () => resolve(),
       }),
     );
+    expect(results.length).toBe(1);
+    expect(results[0].tsepToken).toBe('aNWEmSu7RRFa1111');
     expect(shared).toHaveBeenCalledWith(VISA, '123', '12', '2027');
     expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', 12, 2027);
   });

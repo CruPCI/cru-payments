@@ -881,4 +881,113 @@ describe('cardFields', () => {
       expect(codeOf(outcome)).toBe('timeout');
     });
   });
+
+  // Agent review #1: only the card page's own origin and frame are heard, and
+  // the frame points only at that env's card page, sandboxed.
+  describe('who the helper listens to', () => {
+    const EVIL = 'https://evil.example';
+
+    it('ignores ready from another origin or another window', () => {
+      const page = open();
+      const ready = jasmine.createSpy('ready');
+      page.fields.on('ready', ready);
+      page.load();
+      page.send({ v: 1, type: 'ready', height: 200 }, EVIL);
+      page.send({ v: 1, type: 'ready', height: 200 }, LOCAL, window);
+      expect(ready).not.toHaveBeenCalled();
+      expect(page.height()).toBe('');
+      page.ready();
+      expect(ready).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores change from another origin or another window', () => {
+      const page = started();
+      const change = jasmine.createSpy('change');
+      page.fields.on('change', change);
+      const data = { v: 1, type: 'change', valid: true, brand: 'Visa' };
+      page.send(data, EVIL);
+      page.send(data, LOCAL, window);
+      expect(change).not.toHaveBeenCalled();
+      page.send(data);
+      expect(change).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores a result from another origin or another window, and keeps waiting', async () => {
+      const page = started();
+      const outcome = track(page.fields.tokenize());
+      page.send(pageResult(page.lastId()), EVIL);
+      page.send(pageResult(page.lastId()), LOCAL, window);
+      await flush();
+      expect(outcome.settled).toBe(0);
+      page.send(pageResult(page.lastId()));
+      await flush();
+      expect((outcome.value as Data).tsepToken).toBe(TOKEN);
+    });
+
+    [
+      ['local', 'https://localhost.cru.org:3000/card/v1/'],
+      ['staging', 'https://pay-stage.cru.org/card/v1/'],
+      ['production', 'https://pay.cru.org/card/v1/'],
+    ].forEach(([env, src]) => {
+      it(`points the ${env} frame at ${src}, sandboxed`, () => {
+        const page = open({ env });
+        expect(page.frame.src).toBe(src);
+        expect(page.frame.getAttribute('sandbox')).toBe(
+          'allow-scripts allow-same-origin',
+        );
+      });
+    });
+  });
+
+  // Agent review #2: tokenize's public rules.
+  describe('tokenize rules', () => {
+    it('rejects a waiting request with reloaded when the page reloads', async () => {
+      const page = started();
+      const outcome = track(page.fields.tokenize());
+      page.load();
+      await flush();
+      expect(codeOf(outcome)).toBe('reloaded');
+    });
+
+    it('rejects with not-ready before the page says it is ready', async () => {
+      const page = open();
+      const beforeLoad = track(page.fields.tokenize());
+      page.load();
+      const afterLoad = track(page.fields.tokenize());
+      await flush();
+      expect(codeOf(beforeLoad)).toBe('not-ready');
+      expect(codeOf(afterLoad)).toBe('not-ready');
+      expect(page.ofType('tokenize').length).toBe(0);
+    });
+
+    it('hands back the same promise to a second call while one is waiting', () => {
+      const page = started();
+      const first = page.fields.tokenize();
+      const second = page.fields.tokenize();
+      track(first);
+      expect(second).toBe(first);
+      expect(page.ofType('tokenize').length).toBe(1);
+    });
+
+    [
+      ['nothing', undefined, 30000],
+      ['1', 1, 5000],
+      ['999999', 999999, 120000],
+      ['60000', 60000, 60000],
+    ].forEach(([name, timeoutMs, limit]) => {
+      it(`times out at ${limit} ms for a time limit of ${name}`, async () => {
+        jasmine.clock().install();
+        const page = started(
+          timeoutMs === undefined ? {} : { timeoutMs: timeoutMs as number },
+        );
+        const outcome = track(page.fields.tokenize());
+        jasmine.clock().tick((limit as number) - 1);
+        await flush();
+        expect(outcome.settled).toBe(0);
+        jasmine.clock().tick(1);
+        await flush();
+        expect(codeOf(outcome)).toBe('timeout');
+      });
+    });
+  });
 });
