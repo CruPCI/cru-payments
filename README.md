@@ -216,7 +216,7 @@ Returns an array of error message strings. For each invalid validator above, a s
 
 `cruPayments.cardFields` shows the pay.cru.org card page in a frame on your page. The donor types the card details into the frame, so scripts on your page never see the card number. The helper relays what the donor is doing, asks the card page for a token and cleans up.
 
-It is in `cru-payments.js` and `cru-payments-cc.js` (as `cruPayments.cardFields` in both). It is not in `cru-payments-ba.js`. Every message the helper and the card page exchange is written down in [docs/card-page-messages.md](docs/card-page-messages.md).
+It is in `cru-payments.js` and `cru-payments-cc.js` (as `cruPayments.cardFields` in both). The full file, `cru-payments.js`, also has it as `cruPayments.creditCard.cardFields`, the very same helper. It is not in `cru-payments-ba.js`. Every message the helper and the card page exchange is written down in [docs/card-page-messages.md](docs/card-page-messages.md).
 
 #### `cruPayments.cardFields.mount(target, options)`
 
@@ -240,8 +240,8 @@ Options:
 | `mode`         | `'full'` for a new card, `'cvv-only'` for a saved card's security code, or `'edit'` to edit a saved card.                                        |
 | `language`     | `'en'` or `'es'`.                                                                                                                                |
 | `cvv`          | Ask for the security code. Default `true`. Always `true` in `cvv-only`.                                                                          |
-| `deviceId`     | TSYS device ID. Required in `full`, and in `edit` unless `numberLocked` is `true`.                                                               |
-| `manifest`     | TSYS manifest. Required when `deviceId` is.                                                                                                      |
+| `deviceId`     | TSYS device ID, digits only. Required in `full`, and in `edit` unless `numberLocked` is `true`.                                                  |
+| `manifest`     | TSYS manifest, hex digits only (`0`-`9`, `a`-`f`, `A`-`F`). Required when `deviceId` is.                                                         |
 | `numberLocked` | `edit` only: the card number can't be changed.                                                                                                   |
 | `savedCard`    | `edit` only, required there: `{ lastFour, expiryMonth, expiryYear }`.                                                                            |
 | `style`        | The look. See below. With no style, the boxes look like Give's form.                                                                             |
@@ -268,7 +268,7 @@ Each key is optional. A value that breaks its rule is ignored, and Give's value 
 
 - `'ready'`: the card page has started. The payload is `{}`.
 - `'change'`: the donor typed, left a box, or the errors changed. The payload is `{ valid, brand, errors }`: `valid` is a boolean, `brand` is the card type or `null`, and `errors` maps each field to a list of error names. It never holds card digits.
-- `'error'`: the card page could not start. The payload is `{ code, message }`, with code `'bad-init'` (it refused the start message) or `'not-started'` (no ready within 15 seconds of the frame loading).
+- `'error'`: the card page could not start. The payload is `{ code, message }`, and the code is only ever `'bad-init'` (it refused the start message) or `'not-started'` (no ready within 15 seconds of the frame loading). After `'bad-init'`, `'not-started'` does not follow for the same load. Token request errors come through `tokenize()`, never this event.
 
 You can add more than one handler for an event. A handler that throws doesn't stop the others.
 
