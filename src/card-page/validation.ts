@@ -1,4 +1,4 @@
-import { card, cvv, expiryDate } from '../credit-card/credit-card';
+import { card, cvv, expiryDate } from '../credit-card/card-rules';
 import { cleanInput } from '../utils/parsing';
 import { InitMessage, Mode } from './messages';
 

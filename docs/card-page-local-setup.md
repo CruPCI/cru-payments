@@ -97,11 +97,23 @@ in the PR.
 ## Try each mode with the test host
 
 The test host is a small local page at `https://localhost.cru.org:3001/`. It
-plays the part of the app: it shows the card page in a frame, sends the start
-message, asks for a token, and lists every message in both directions as a plain
-sentence, newest first. Click a row to see the whole message. The log hides
-the security code, first 6 digits and expiry.
-It lives in `karma/test-host/` and never ships.
+plays the part of the app, the same way a real app would: it loads the built
+`cru-payments.js` and calls `cruPayments.cardFields.mount` with `env: 'local'`.
+The helper shows the card page in a frame, sends the start message and asks
+for tokens. The page lists what the helper tells it as a plain sentence,
+newest first: started, ready, each change, each token request, the result or
+error (with the TSYS code when there is one), and removed. Click a row to see
+the details. The log hides the security code, first 6 digits and expiry.
+
+The raw messages between the helper and the card page don't show here, since
+the helper hides them. They are all written down in
+[card-page-messages.md](card-page-messages.md).
+
+It lives in `karma/test-host/` and never ships. The server serves only its own
+files plus one built file, `dist/cru-payments.js`, at `/cru-payments.js`. If
+that file isn't built, the page logs `cru-payments.js did not load` when you
+click Start, so run `yarn build` first (and again after you change the
+helper).
 
 The test host uses https with the same self-signed certificate as the card
 page. webpack-dev-server makes that certificate the first time
@@ -127,7 +139,8 @@ its own, so it is not safe for normal browsing.
 
 ### Steps
 
-1. Start the card page: `yarn start:card-page`.
+1. Build the helper: `yarn build`. Then start the card page:
+   `yarn start:card-page`.
 2. In a second terminal, start the test host: `yarn card-page:host`.
 3. In a third terminal, set the label and open the window:
 
@@ -139,15 +152,15 @@ its own, so it is not safe for normal browsing.
    A Chrome window opens on `https://localhost.cru.org:3001/`.
 
 4. Pick a mode, a language and the other options, then click "Start". The
-   card page loads in the frame, the test host sends it the start message
-   (`init`) with the TSYS staging manifest, and the card page answers
+   test host gets the TSYS staging manifest, then mounts the helper. The log
+   shows `started`, the card page loads in the frame, and the log shows
    `ready`.
 5. Type a test card and click "Get token". Try each mode:
 
    - **Full:** type `4111111111111111`, pick a month and a year in the future,
      and type CVV `123`. Expected: a green `result` row with a `tsepToken`
-     that is not the card number and a `maskedCardNumber` ending in `1111`.
-     The `bin`, `cvv` and expiry show as `[REDACTED]`.
+     that is not the card number, a `transactionID` and a `maskedCardNumber`
+     ending in `1111`. The `bin`, `cvv` and expiry show as `[REDACTED]`.
    - **Security code only:** type `123`. Expected: a `result` with only
      `cvv` (shown as `[REDACTED]`) and no token.
    - **Edit saved card:** the "Saved card" settings appear. Leave the number
@@ -160,12 +173,21 @@ its own, so it is not safe for normal browsing.
    - **Spanish:** pick Spanish and click "Start". The labels and errors are in
      Spanish.
    - **Errors:** click "Get token" with empty boxes. Expected: every box shows
-     its error, then a `change` message and a red `error` row with code
-     `invalid`.
-     The frame grows to fit the errors (`resize`).
+     its error, then a `change` row and a red `error` row with code
+     `invalid`. The frame grows to fit the errors.
+   - **Remove:** click "Get token", then "Remove" right away. Expected: the
+     frame is gone, a `removed` row, and an `error` row with code `destroyed`
+     (unless the answer came first).
+   - **Not ready:** click "Get token" right after "Start", before `ready`.
+     Expected: an `error` row with code `not-ready`.
 
 If a `tokenize` gives `error` with code `tokenize-failed`, check that
-`TSYS_REFERRER` is set and that TSYS staging is up.
+`TSYS_REFERRER` is set and that TSYS staging is up. If TSYS sent a reason
+code, the row shows it, like `(TSYS code TSEPERR911)`.
+
+If "Start" logs `Could not start: cardFields.mount: deviceId and manifest are
+required for this mode`, the manifest request failed. Full and unlocked edit
+need it. Security code only and locked edit don't.
 
 ### Check the labels
 

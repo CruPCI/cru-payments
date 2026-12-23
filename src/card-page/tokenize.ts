@@ -1,11 +1,12 @@
-// Swaps the card number for a TSYS token. The full number goes only to TSYS.
-// Errors carry no detail: TSYS's message and data never leave this function.
-// CVV-only and edit with no new number never call TSYS.
+// The full number goes only to TSYS. Errors carry no detail, except { tsysCode } when TSYS's
+// error has a reason code like TSEPERR911 that passes tsysCodeFromError.
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import { Observer } from 'rxjs/Observer';
 import { Subscription } from 'rxjs/Subscription';
-import { card, encrypt, init as initTsys } from '../credit-card/credit-card';
+import { tsysCodeFromError } from '../card-messages/card-messages';
+import { card, encrypt } from '../credit-card/card-rules';
+import { init as initTsys } from '../payment-providers/tsys/tsys';
 import { cleanInput } from '../utils/parsing';
 import { InitMessage } from './messages';
 import { FormValues, keepsSavedNumber, rulesFor } from './validation';
@@ -34,10 +35,10 @@ export function tokenize(
   return new Observable((observer: Observer<Record<string, unknown>>) => {
     let done = false;
     let subscription: Subscription | undefined;
-    const fail = () => {
+    const fail = (tsysCode?: string) => {
       if (!done) {
         done = true;
-        observer.error(undefined);
+        observer.error(tsysCode === undefined ? undefined : { tsysCode });
       }
     };
 
@@ -45,6 +46,8 @@ export function tokenize(
       const number = cleanInput(values.cardNumber);
       const code = init.cvv ? cleanInput(values.cvv) : null;
       initTsys(init.env, init.deviceId, init.manifest);
+      // The library's own encrypt: it checks the card first, so a bad card
+      // never reaches TSYS, and its error then carries no tsysCode.
       subscription = encrypt(
         number,
         code,
@@ -82,8 +85,8 @@ export function tokenize(
           observer.next(result);
           observer.complete();
         },
-        fail,
-        fail,
+        (error: unknown) => fail(tsysCodeFromError(error)),
+        () => fail(),
       );
     } catch {
       fail();

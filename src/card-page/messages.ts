@@ -1,7 +1,22 @@
 // The card page's half of the message contract with the app. Every message carries v: 1.
+// The types both sides share live in src/card-messages/.
 
-export type Mode = 'full' | 'cvv-only' | 'edit';
-export type Language = 'en' | 'es';
+import {
+  callsTsys,
+  CardFieldsStyle,
+  DEVICE_ID,
+  Language,
+  LANGUAGES,
+  Layout,
+  MANIFEST,
+  matches,
+  Mode,
+  MODES,
+  oneOf,
+  validateStyle,
+} from '../card-messages/card-messages';
+
+export type { Language, Layout, Mode } from '../card-messages/card-messages';
 export type Env = 'staging' | 'production';
 
 export interface SavedCard {
@@ -21,14 +36,16 @@ export interface InitMessage {
   manifest?: string;
   numberLocked?: boolean;
   savedCard?: SavedCard;
+  // parseInit always sets these. Optional so an InitMessage built by hand
+  // (like the specs' fixtures) still type-checks; a missing style means Give's look.
+  style?: CardFieldsStyle;
+  layout?: Layout;
 }
 
 export type Send = (message: { type: string; [key: string]: unknown }) => void;
 
 type MessageData = { [key: string]: unknown };
 
-const MODES: Mode[] = ['full', 'cvv-only', 'edit'];
-const LANGUAGES: Language[] = ['en', 'es'];
 const ENVS: Env[] = ['staging', 'production'];
 
 const ALLOWED_ORIGINS: { [host: string]: string[] } = {
@@ -64,14 +81,6 @@ export function makeSend(parent: Window, origin: string): Send {
   return (message) => {
     parent.postMessage({ v: 1, ...message }, origin);
   };
-}
-
-function matches(value: unknown, pattern: RegExp): value is string {
-  return typeof value === 'string' && pattern.test(value);
-}
-
-function oneOf<T extends string>(value: unknown, list: T[]): value is T {
-  return typeof value === 'string' && list.indexOf(value as T) !== -1;
 }
 
 function digits(value: unknown): string | null {
@@ -126,7 +135,17 @@ export function parseInit(data: unknown): InitMessage | null {
     return null;
   }
 
-  const init: InitMessage = { v: 1, type: 'init', mode, language, cvv };
+  const init: InitMessage = {
+    v: 1,
+    type: 'init',
+    mode,
+    language,
+    cvv,
+    // A bad look value is dropped, never a reason to refuse the init.
+    style: validateStyle(data.style).style,
+    // Give's is the only layout so far; any other name falls back to it.
+    layout: 'give',
+  };
 
   if (mode === 'edit') {
     const savedCard = parseSavedCard(data.savedCard);
@@ -137,14 +156,11 @@ export function parseInit(data: unknown): InitMessage | null {
     init.numberLocked = numberLocked === true;
   }
 
-  // Only modes that can call TSYS need its setup info.
-  const callsTsys =
-    mode === 'full' || (mode === 'edit' && init.numberLocked !== true);
-  if (callsTsys) {
+  if (callsTsys(mode, init.numberLocked)) {
     if (
       !oneOf(data.env, ENVS) ||
-      !matches(data.deviceId, /^\d+$/) ||
-      !matches(data.manifest, /^[0-9a-fA-F]+$/)
+      !matches(data.deviceId, DEVICE_ID) ||
+      !matches(data.manifest, MANIFEST)
     ) {
       return null;
     }

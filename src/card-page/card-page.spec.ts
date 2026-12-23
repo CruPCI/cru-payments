@@ -5,7 +5,6 @@ import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import 'rxjs/add/observable/throw';
 import { Subject } from 'rxjs/Subject';
-import * as creditCard from '../credit-card/credit-card';
 import * as tsys from '../payment-providers/tsys/tsys';
 import { showCardPage } from './card-page';
 
@@ -247,9 +246,8 @@ describe('card page', () => {
     replyOrigin = APP;
     pageErrors = [];
     window.addEventListener('error', onError);
-    encryptSpy = spyOn(creditCard, 'encrypt').and.returnValue(
-      Observable.of(TSYS_OK),
-    );
+    // The page checks the card itself (card-rules.ts), then calls TSYS's encrypt.
+    encryptSpy = spyOn(tsys, 'encrypt').and.returnValue(Observable.of(TSYS_OK));
     initSpy = spyOn(tsys, 'init');
     quietSpies = [
       spyOn(console, 'log'),
@@ -398,6 +396,84 @@ describe('card page', () => {
 
       expect(page.messages().length).toBe(1);
       expect(page.doc.querySelectorAll('input, select').length).toBe(4);
+    });
+  });
+
+  describe('the look', () => {
+    function cardProperties(doc: Document): { [name: string]: string } {
+      const found: { [name: string]: string } = {};
+      const style = doc.documentElement.style;
+      for (let i = 0; i < style.length; i++) {
+        if (style[i].indexOf('--card-') === 0) {
+          found[style[i]] = style.getPropertyValue(style[i]).trim();
+        }
+      }
+      return found;
+    }
+
+    it("sets each good value on the page's own root, before ready", () => {
+      const page = open();
+      let atReady: { [name: string]: string } = {};
+      parentPostSpy.and.callFake((message: Message) => {
+        if (message.type === 'ready') {
+          atReady = cardProperties(page.doc);
+        }
+      });
+      page.start({
+        style: {
+          fontFamily: 'inter',
+          fontSize: 18,
+          textColor: '#123456',
+          errorColor: 'rgb(1,2,3)',
+          borderRadius: 4,
+          inputHeight: 44,
+          labelColor: 'red',
+        },
+      });
+      expect(page.ofType('ready').length).toBe(1);
+      const properties = cardProperties(page.doc);
+      expect(atReady).toEqual(properties);
+      expect(Object.keys(properties).sort()).toEqual([
+        '--card-border-radius',
+        '--card-error-color',
+        '--card-error-focus-color',
+        '--card-font-family',
+        '--card-font-size',
+        '--card-input-height',
+        '--card-text-color',
+      ]);
+      expect(properties['--card-font-size']).toBe('18px');
+      expect(properties['--card-text-color']).toBe('#123456');
+      expect(properties['--card-error-focus-color']).toBe('rgb(1,2,3)');
+      expect(properties['--card-border-radius']).toBe('4px');
+      expect(properties['--card-input-height']).toBe('44px');
+      expect(properties['--card-font-family'].indexOf('Inter,')).toBe(0);
+      expect(cardProperties(document)).toEqual({});
+    });
+
+    it("sets nothing with no look, so the stylesheet gives Give's look", () => {
+      const setProperty = spyOn(
+        CSSStyleDeclaration.prototype,
+        'setProperty',
+      ).and.callThrough();
+      const page = started();
+      expect(cardProperties(page.doc)).toEqual({});
+      expect(
+        setProperty.calls
+          .allArgs()
+          .filter(
+            (args: unknown[]) => String(args[0]).indexOf('--card-') === 0,
+          ),
+      ).toEqual([]);
+    });
+
+    it('sets nothing from a start message the page refuses', () => {
+      const page = open();
+      page.start({ mode: 'everything', style: { textColor: '#123456' } });
+      expect(page.messages()).toEqual([
+        { v: 1, type: 'error', code: 'bad-init' },
+      ]);
+      expect(cardProperties(page.doc)).toEqual({});
     });
   });
 
@@ -579,7 +655,7 @@ describe('card page', () => {
         '12345678901234',
         '0123456789abcdef0123456789abcdef',
       );
-      expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', '12', '2027');
+      expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', 12, 2027);
       expect(result).toEqual({
         v: 1,
         type: 'result',
@@ -684,7 +760,7 @@ describe('card page', () => {
       expect(JSON.stringify(page.messages())).not.toContain('SECRET-MARKER');
     });
 
-    it('ignores a tokenize while one is running', async () => {
+    it('answers a tokenize while one is running with busy, and still answers the first', async () => {
       const answer = new Subject<unknown>();
       encryptSpy.and.returnValue(answer);
       const page = started();
@@ -692,13 +768,22 @@ describe('card page', () => {
 
       page.tokenize('a');
       page.tokenize('b');
+      expect(page.answerTo('b')).toEqual({
+        v: 1,
+        type: 'error',
+        id: 'b',
+        code: 'busy',
+      });
+      expect(page.answerTo('a')).toBeUndefined();
       answer.next(TSYS_OK);
       answer.complete();
       await page.waitForAnswer('a');
 
       expect(encryptSpy).toHaveBeenCalledTimes(1);
       expect(page.ofType('result').length).toBe(1);
-      expect(page.answerTo('b')).toBeUndefined();
+      expect(page.answerTo('a')).toEqual(
+        jasmine.objectContaining({ type: 'result', id: 'a' }),
+      );
     });
 
     it('after a result, sends a change saying the page is no longer valid, with no error shown yet', async () => {
@@ -852,7 +937,6 @@ describe('card page', () => {
     const resizes = page.ofType('resize');
     const short = resizes[resizes.length - 1].height as number;
     expect(short).toBeLessThan(tall);
-    // The frame now fits the content: no scrolling needed.
     const view = page.doc.defaultView as Window;
     expect(page.doc.documentElement.scrollHeight).toBeLessThanOrEqual(
       view.innerHeight,
@@ -938,6 +1022,8 @@ describe('card page with TSYS staging', () => {
       expect(JSON.stringify(result)).not.toContain(VISA);
       app.posted().forEach((p) => expect(p.targetOrigin).toBe(APP));
       expect(app.box('cvv').value).toBe('');
-    }, 10000);
+      // 25s: the Referer launcher's request interception makes this first request wait behind
+      // DevTools events for the ~344 frames earlier specs made, which can take ~10s.
+    }, 25000);
   });
 });

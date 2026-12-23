@@ -212,6 +212,110 @@ Alias for `cruPayments.creditCard.expiryDate.validate.month`
 
 Returns an array of error message strings. For each invalid validator above, a string containing an error message for that validator will be added in the above order.
 
+### Card Fields
+
+`cruPayments.cardFields` shows the pay.cru.org card page in a frame on your page. The donor types the card details into the frame, so scripts on your page never see the card number. The helper relays what the donor is doing, asks the card page for a token and cleans up.
+
+It is in `cru-payments.js` and `cru-payments-cc.js` (as `cruPayments.cardFields` in both). The full file, `cru-payments.js`, also has it as `cruPayments.creditCard.cardFields`, the very same helper. It is not in `cru-payments-ba.js`. Every message the helper and the card page exchange is written down in [docs/card-page-messages.md](docs/card-page-messages.md).
+
+**Not live yet:** the card page is not hosted at pay-stage.cru.org or pay.cru.org yet (EP-2339), so only `env: 'local'` works for now. Each card page also talks only to the app sites on its own list, and ignores every other site:
+
+| `env`        | Sites that may show the card page                                  |
+| ------------ | ------------------------------------------------------------------ |
+| `local`      | `https://localhost.cru.org:9000`, `https://localhost.cru.org:3001` |
+| `staging`    | `https://give-stage2.cru.org`                                      |
+| `production` | `https://give.cru.org`                                             |
+
+On any other site the frame loads but never answers, so you get only a `'not-started'` error. To add a site, change the card page's list in `src/card-page/messages.ts`.
+
+#### `cruPayments.cardFields.mount(target, options)`
+
+Adds the card page frame inside `target` and returns a `CardFields` object. `target` is an element or a CSS selector.
+
+```js
+const fields = cruPayments.cardFields.mount('#card-fields', {
+  env: 'production',
+  mode: 'full',
+  language: 'en',
+  deviceId: '00000000000000',
+  manifest: '00000000000000000000',
+});
+```
+
+Options:
+
+| Option         | Meaning                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `env`          | `'local'` (`https://localhost.cru.org:3000`), `'staging'` (`https://pay-stage.cru.org`) or `'production'` (`https://pay.cru.org`). Nothing else. |
+| `mode`         | `'full'` for a new card, `'cvv-only'` for a saved card's security code, or `'edit'` to edit a saved card.                                        |
+| `language`     | `'en'` or `'es'`.                                                                                                                                |
+| `cvv`          | Ask for the security code. Default `true`. Always `true` in `cvv-only`.                                                                          |
+| `deviceId`     | TSYS device ID, digits only. Required in `full`, and in `edit` unless `numberLocked` is `true`.                                                  |
+| `manifest`     | TSYS manifest, hex digits only (`0`-`9`, `a`-`f`, `A`-`F`). Required when `deviceId` is.                                                         |
+| `numberLocked` | `edit` only: the card number can't be changed.                                                                                                   |
+| `savedCard`    | `edit` only, required there: `{ lastFour, expiryMonth, expiryYear }`.                                                                            |
+| `style`        | The look. See below. With no style, the boxes look like Give's form.                                                                             |
+| `layout`       | `'give'`, the only layout so far. Any other value uses Give's.                                                                                   |
+| `timeoutMs`    | How long `tokenize()` waits for an answer. Default `30000`, kept between `5000` and `120000`.                                                    |
+
+`mount` throws an `Error` with a fixed message, and adds no frame, when `env`, `mode` or `language` is unknown, `deviceId` or `manifest` is missing where it is required, the target isn't found, or the target already holds card fields that haven't been destroyed.
+
+`mount` does not check `savedCard`. In `edit` mode, a missing `savedCard`, or one with a bad `lastFour` (not 4 digits), `expiryMonth` (not 1 to 12) or `expiryYear` (not 4 digits), comes back later as an `'error'` event with the code `'bad-init'`.
+
+##### `style`
+
+Each key is optional. A value that breaks its rule is ignored, and Give's value is used.
+
+| Key                                                                                                                                 | Rule                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `fontFamily`                                                                                                                        | `'inter'` or `'system'`                                 |
+| `fontSize`                                                                                                                          | whole number of px, 12 to 20                            |
+| `textColor`, `labelColor`, `backgroundColor`, `inputBackgroundColor`, `borderColor`, `focusColor`, `errorColor`, `placeholderColor` | `#rgb`, `#rrggbb`, `rgb(r,g,b)` or `rgba(r,g,b,a)` only |
+| `borderRadius`                                                                                                                      | whole number of px, 0 to 12                             |
+| `inputHeight`                                                                                                                       | whole number of px, 28 to 56                            |
+
+`fields.warnings` lists the names of the style keys that were ignored, including unknown keys. It never holds their values.
+
+#### `fields.on(event, handler)`
+
+- `'ready'`: the card page has started. The payload is `{}`.
+- `'change'`: the donor typed, left a box, or the errors changed. The payload is `{ valid, brand, errors }`: `valid` is a boolean, `brand` is the card type or `null`, and `errors` maps each field to a list of error names. It never holds card digits.
+- `'error'`: the card page could not start. The payload is `{ code, message }`, and the code is only ever `'bad-init'` (it refused the start message) or `'not-started'` (no ready within 15 seconds of the frame loading). After `'bad-init'`, `'not-started'` does not follow for the same load. Token request errors come through `tokenize()`, never this event.
+
+You can add more than one handler for an event. A handler that throws doesn't stop the others.
+
+The frame's height follows the card page's size.
+
+#### `fields.tokenize()`
+
+Returns a `Promise`. Calling it again while one is waiting returns the same promise.
+
+It resolves with:
+
+- `full`, or `edit` with a new number: `{ tsepToken, transactionID, maskedCardNumber, bin, cardType, expiryMonth, expiryYear, cvv }`. `cvv` is left out when the `cvv` option is `false`.
+- `cvv-only`: `{ cvv }`
+- `edit` with the number left empty: `{ unchanged: true, expiryMonth, expiryYear }`
+
+It rejects with `{ code, message }`, where `message` is a fixed English sentence:
+
+| Code              | Meaning                                                                |
+| ----------------- | ---------------------------------------------------------------------- |
+| `invalid`         | Some boxes have errors. The card page shows them.                      |
+| `tokenize-failed` | The token service failed. May also have `tsysCode` (see below).        |
+| `timeout`         | No answer within `timeoutMs`.                                          |
+| `busy`            | The card page is still working on an earlier request.                  |
+| `reloaded`        | The card page reloaded before it answered. Ask again once it is ready. |
+| `destroyed`       | `destroy()` was called before an answer came, or after it.             |
+| `not-ready`       | The card page hasn't sent `ready` yet.                                 |
+
+`tsysCode`: when the token service fails with a reason code like `TSEPERR911`, a `tokenize-failed` rejection also has `tsysCode`. It is only ever `TSEPERR` followed by digits; anything else is dropped and the key is left out. It is for developers and logs, not for donors.
+
+The result holds card details (CVV, first six digits, expiry). Don't log or store them.
+
+#### `fields.destroy()`
+
+Removes the frame and its listener, rejects a waiting `tokenize()` with `destroyed`, and frees the target for another `mount`. Safe to call twice.
+
 ### Bank Account
 
 Note: Use `cruPayments` instead of `cruPayments.bankAccount` if using `cru-payments-ba.js`

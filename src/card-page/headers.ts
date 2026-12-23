@@ -1,6 +1,4 @@
-// Local dev server values only (local give-web, the local test host on port 3001, TSYS staging):
-// the CloudFront policy (EP-2339) needs its own production values.
-// connect-src lists only TSYS: the app, not the page, fetches the manifest.
+// Local dev server values only; the CloudFront policy (EP-2339) needs its own. connect-src is only TSYS: the app fetches the manifest.
 // Loaded by a plain require() via Node 24 type stripping: erasable syntax only (no enums, namespaces or parameter properties).
 export const cardPageHeaders: { [name: string]: string } = {
   'Content-Security-Policy':

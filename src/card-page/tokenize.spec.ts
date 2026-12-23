@@ -2,7 +2,6 @@ import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import 'rxjs/add/observable/throw';
 import { Subject } from 'rxjs/Subject';
-import * as creditCard from '../credit-card/credit-card';
 import * as tsys from '../payment-providers/tsys/tsys';
 import { InitMessage } from './messages';
 import { tokenize } from './tokenize';
@@ -97,11 +96,15 @@ describe('card page tokenize', () => {
   let initSpy: jasmine.Spy;
 
   beforeEach(() => {
-    encryptSpy = spyOn(creditCard, 'encrypt').and.returnValue(
-      Observable.of(TSYS_OK),
-    );
-    // creditCard.init is a re-export with only a getter, so spy on its source.
+    // 16 June 2026: the 12/2027 test expiry is in the future. tokenize checks it.
+    jasmine.clock().mockDate(new Date(2026, 5, 16));
+    // tokenize checks the card itself (card-rules.ts), then calls TSYS's encrypt.
+    encryptSpy = spyOn(tsys, 'encrypt').and.returnValue(Observable.of(TSYS_OK));
     initSpy = spyOn(tsys, 'init');
+  });
+
+  afterEach(() => {
+    jasmine.clock().uninstall();
   });
 
   describe('full mode', () => {
@@ -121,7 +124,7 @@ describe('card page tokenize', () => {
         'test-manifest',
       );
       expect(encryptSpy).toHaveBeenCalledTimes(1);
-      expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', '12', '2027');
+      expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', 12, 2027);
       expect(order).toEqual(['init', 'encrypt']);
       expect(result).toEqual({
         tsepToken: TSYS_OK.tsepToken,
@@ -295,6 +298,133 @@ describe('card page tokenize', () => {
     });
   });
 
+  // tokenize checks the card itself (card-rules.ts), so a bad card never reaches TSYS.
+  describe('checks the card before TSYS, like credit-card encrypt', () => {
+    const bad: [string, Partial<FormValues>][] = [
+      ['a number that fails the checksum', { cardNumber: '4111111111111112' }],
+      ['a number that is too short', { cardNumber: '411111111111' }],
+      ['a security code too short for Visa', { cvv: '12' }],
+      ['a 4-digit security code on a Visa', { cvv: '1234' }],
+      ['a month that has passed', { expiryMonth: '05', expiryYear: '2026' }],
+      ['a year that has passed', { expiryYear: '2025' }],
+      ['month 13', { expiryMonth: '13' }],
+    ];
+
+    bad.forEach(([name, extra]) => {
+      it(`${name} is a failure with no detail, and TSYS is never asked`, async () => {
+        const error = await expectFailure(tokenize(values(extra), fullInit()));
+        expect(error).toBeUndefined();
+        expect(encryptSpy).not.toHaveBeenCalled();
+      });
+    });
+
+    it('the current month still passes', async () => {
+      await expectResult(
+        tokenize(values({ expiryMonth: '06', expiryYear: '2026' }), fullInit()),
+      );
+      expect(encryptSpy).toHaveBeenCalledWith(VISA, '123', 6, 2026);
+    });
+
+    it('a security code in the box is not checked when the code is off', async () => {
+      await expectResult(
+        tokenize(values({ cvv: '1' }), fullInit({ cvv: false })),
+      );
+      expect(encryptSpy).toHaveBeenCalledWith(VISA, null, 12, 2027);
+    });
+  });
+
+  describe('TSYS reason code', () => {
+    const goodErrors: [string, unknown][] = [
+      [
+        'a token reply that failed',
+        {
+          message: 'Tokenization error',
+          data: { status: 'FAIL', responseCode: 'TSEPERR911', message: 'x' },
+        },
+      ],
+      [
+        'the TSYS script failing to load',
+        {
+          message: 'TSYS load error',
+          data: {
+            responseCode: 'TSEPERR911',
+            status: 'FAIL',
+            message: 'Authentication Failed',
+          },
+        },
+      ],
+    ];
+
+    goodErrors.forEach(([name, tsysError]) => {
+      it(`${name} gives only { tsysCode }`, async () => {
+        encryptSpy.and.returnValue(Observable.throw(tsysError));
+        const error = await expectFailure(tokenize(values(), fullInit()));
+        expect(error).toEqual({ tsysCode: 'TSEPERR911' });
+      });
+    });
+
+    const badCodes: [string, unknown][] = [
+      ['A0000', 'A0000'],
+      ['a code with a card number after it', 'TSEPERR911 ' + VISA],
+      ['a code with a new line', 'TSEPERR911\n'],
+      ['lower case', 'tseperr911'],
+      ['a card number as the digits', 'TSEPERR' + VISA],
+      ['an array', ['TSEPERR911']],
+      ['a number', 911],
+      ['no code', undefined],
+    ];
+
+    badCodes.forEach(([name, responseCode]) => {
+      it(`${name} gives a failure with no detail`, async () => {
+        const data: Record<string, unknown> = {
+          status: 'FAIL',
+          message: 'SECRET-MARKER',
+        };
+        if (responseCode !== undefined) {
+          data.responseCode = responseCode;
+        }
+        encryptSpy.and.returnValue(
+          Observable.throw({ message: 'Tokenization error', data }),
+        );
+        const error = await expectFailure(tokenize(values(), fullInit()));
+        expect(error).toBeUndefined();
+      });
+    });
+
+    const noCodeErrors: [string, unknown][] = [
+      ['data as a string', { message: 'TSYS load error', data: 'TSEPERR911' }],
+      [
+        'an HTTP error, whose body is never read',
+        {
+          message: 'Server error while performing tokenization',
+          data: {
+            status: 500,
+            statusText: 'x',
+            body: '{"responseCode":"TSEPERR911"}',
+          },
+        },
+      ],
+      ['a string error', 'Credit card details invalid'],
+      ['a code at the top of the error', { responseCode: 'TSEPERR911' }],
+    ];
+
+    noCodeErrors.forEach(([name, tsysError]) => {
+      it(`${name} gives a failure with no detail`, async () => {
+        encryptSpy.and.returnValue(Observable.throw(tsysError));
+        const error = await expectFailure(tokenize(values(), fullInit()));
+        expect(error).toBeUndefined();
+      });
+    });
+
+    it('a PASS with a code but no token still has no detail', async () => {
+      encryptSpy.and.returnValue(
+        Observable.of({ status: 'PASS', responseCode: 'TSEPERR911' }),
+      );
+      const error = await expectFailure(tokenize(values(), fullInit()));
+      expect(error).toBeUndefined();
+    });
+  });
+
   describe('modes that never call TSYS', () => {
     it('security code only hands back only the cleaned code', async () => {
       const result = await expectResult(
@@ -359,7 +489,7 @@ describe('card page tokenize', () => {
         fullInit({ mode: 'edit', savedCard: SAVED, cvv: false }),
       ),
     );
-    expect(encryptSpy).toHaveBeenCalledWith(VISA, null, '12', '2027');
+    expect(encryptSpy).toHaveBeenCalledWith(VISA, null, 12, 2027);
     expect(result.tsepToken).toBe(TSYS_OK.tsepToken);
     expect(result.unchanged).toBeUndefined();
     expect(Object.keys(result)).not.toContain('cvv');

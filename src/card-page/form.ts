@@ -1,5 +1,5 @@
 // Builds the card boxes and reads their values. Card data stays in the inputs; nothing here keeps a copy.
-import { card } from '../credit-card/credit-card';
+import { card } from '../credit-card/card-rules';
 import { stripNonDigits } from '../utils/parsing';
 import { brandLogo } from './logos';
 import { InitMessage } from './messages';
@@ -133,9 +133,11 @@ function addBox(
   field: Field,
   labelText: string,
   input: HTMLInputElement | HTMLSelectElement,
+  optional = false,
 ): Box {
   const wrapper = doc.createElement('div');
-  wrapper.className = 'card-field card-field-' + field;
+  wrapper.className =
+    'card-field card-field-' + field + (optional ? ' card-field-optional' : '');
 
   input.id = field;
   input.name = field;
@@ -269,7 +271,11 @@ export function buildForm(
   if (init.cvv) {
     const cvvInput = textInput(doc, 'cc-csc');
     maskCvvWhenNotFocused(cvvInput);
-    boxes.push(addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, cvvInput));
+    // Like Give, no required mark on the CVV in edit mode, though a new number still requires it.
+    const optional = init.mode === 'edit';
+    boxes.push(
+      addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, cvvInput, optional),
+    );
   }
 
   const boxFor = (field: Field): Box | undefined =>

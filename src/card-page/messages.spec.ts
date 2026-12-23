@@ -187,6 +187,8 @@ describe('card page messages', () => {
         env: 'staging',
         deviceId: '12345678901234',
         manifest: '0123456789abcdef0123456789abcdef',
+        style: {},
+        layout: 'give',
       });
     });
 
@@ -215,6 +217,8 @@ describe('card page messages', () => {
         mode: 'cvv-only',
         language: 'en',
         cvv: true,
+        style: {},
+        layout: 'give',
       });
       const withSetup = parseInit(fullInit({ mode: 'cvv-only' }));
       expect(withSetup && withSetup.deviceId).toBeUndefined();
@@ -391,6 +395,50 @@ describe('card page messages', () => {
         expect(locked && locked.deviceId).toBeUndefined();
         expect(locked && locked.manifest).toBeUndefined();
       });
+    });
+  });
+
+  describe('parseInit look and layout', () => {
+    it("gives an empty look and Give's layout when the app sends neither", () => {
+      const init = parseInit(fullInit());
+      expect(init && init.style).toEqual({});
+      expect(init && init.layout).toBe('give');
+    });
+
+    it('keeps a good look as a new object, not the one it was sent', () => {
+      const style = { textColor: '#123456', fontSize: 16 };
+      const init = parseInit(fullInit({ style }));
+      expect(init && init.style).toEqual(style);
+      expect(init && init.style).not.toBe(style);
+    });
+
+    [undefined, null, 'color: red', 42, [], ['#abc'], true].forEach((style) => {
+      it(`starts with an empty look for style ${JSON.stringify(style)}`, () => {
+        const init = parseInit(fullInit({ style }));
+        expect(init).not.toBeNull();
+        expect(init && init.style).toEqual({});
+      });
+    });
+
+    it('never runs a getter in the look, and never changes Object.prototype', () => {
+      const getter = jasmine.createSpy('getter').and.returnValue('#abc');
+      const style = JSON.parse(
+        '{"__proto__": {"polluted": 1}, "fontSize": 16}',
+      ) as Data;
+      Object.defineProperty(style, 'textColor', {
+        enumerable: true,
+        get: getter,
+      });
+      const init = parseInit(fullInit({ style }));
+      expect(init && init.style).toEqual({ fontSize: 16 });
+      expect(getter).not.toHaveBeenCalled();
+      expect(({} as Data).polluted).toBeUndefined();
+    });
+
+    it('a bad look never turns a refused start into an accepted one', () => {
+      expect(
+        parseInit(fullInit({ mode: 'everything', style: { fontSize: 16 } })),
+      ).toBeNull();
     });
   });
 });

@@ -1,6 +1,5 @@
-// Dev-only (EP-2341, EP-2342): TSYS staging answers only Give stage's Referer, so this Chrome sets it on TSYS requests alone.
-// It opens the local test host (EP-2342), which shows the card page in a frame.
-// It accepts self-signed certs, so use it only for this hand test; .npmignore keeps karma/ out of the package.
+// Dev-only: TSYS staging answers only Give stage's Referer, so this Chrome sets it on TSYS requests alone.
+// It accepts self-signed certs, so use it only for the hand test; .npmignore keeps karma/ out of the package.
 
 const TEST_HOST_URL = 'https://localhost.cru.org:3001/';
 const TSYS_HOST = 'stagegw.transnox.com';

@@ -1,8 +1,9 @@
-// Starts the local card page server and checks the security headers it really sends
-// for /card/v1/. Karma runs in the browser and can't read response headers, so this
-// runs in Node (`node --test`, from `yarn test`).
+// Checks the headers the local card page server really sends. Karma runs in the browser
+// and can't read response headers, so this runs in Node (`node --test`, from `yarn test`).
 import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import https from 'node:https';
 import net from 'node:net';
 import path from 'node:path';
@@ -47,7 +48,7 @@ function freePort() {
 
 // One request to the local server. The server uses webpack-dev-server's self-signed
 // certificate, so only this request skips the certificate check.
-function get(port, pathname) {
+function get(port, pathname, keepBody = false) {
   return new Promise((resolve, reject) => {
     const request = https.request(
       {
@@ -62,9 +63,18 @@ function get(port, pathname) {
         agent: false,
       },
       (response) => {
-        response.resume();
+        const chunks = [];
+        response.on('data', (chunk) => {
+          if (keepBody) {
+            chunks.push(chunk);
+          }
+        });
         response.on('end', () =>
-          resolve({ status: response.statusCode, headers: response.headers }),
+          resolve({
+            status: response.statusCode,
+            headers: response.headers,
+            body: Buffer.concat(chunks),
+          }),
         );
       },
     );
@@ -161,4 +171,48 @@ test('sends X-Content-Type-Options: nosniff', () => {
 
 test('does not send X-Frame-Options, which would stop the app showing the page', () => {
   assert.equal(response.headers['x-frame-options'], undefined);
+});
+
+test("allows fonts only from the page's own site: font-src is exactly 'self'", () => {
+  const directives = parseCsp(response.headers['content-security-policy']);
+  assert.deepEqual(directives['font-src'], ["'self'"]);
+});
+
+const FONT_PATH = '/card/v1/fonts/inter-latin-wght-normal.woff2';
+const PUBLIC = path.join(root, 'src/card-page/public');
+
+test("serves Give's font from the page's own site, byte for byte", async () => {
+  const font = await get(port, FONT_PATH, true);
+  assert.equal(font.status, 200);
+  assert.deepEqual(
+    font.body,
+    readFileSync(path.join(PUBLIC, 'fonts/inter-latin-wght-normal.woff2')),
+  );
+});
+
+test('the page and its styles point at the font by a same-site path only', () => {
+  const css = readFileSync(path.join(PUBLIC, 'card-page.css'), 'utf8');
+  const html = readFileSync(path.join(PUBLIC, 'index.html'), 'utf8');
+  const cssUrls = [...css.matchAll(/url\(\s*['"]?([^'")]+)/g)].map((m) => m[1]);
+  assert.deepEqual(cssUrls, [FONT_PATH]);
+  const fontLinks = [...html.matchAll(/<link\b[^>]*>/g)]
+    .map((m) => m[0])
+    .filter((tag) => /\bas="font"/.test(tag));
+  assert.equal(fontLinks.length, 1);
+  assert.match(fontLinks[0], new RegExp('href="' + FONT_PATH + '"'));
+  assert.doesNotMatch(css + html, /fonts\.googleapis|fonts\.gstatic|@import/);
+});
+
+test('the card page script does not include the cardFields helper', async () => {
+  const script = await get(port, '/card/v1/card-page.js', true);
+  assert.equal(script.status, 200);
+  const text = script.body.toString('utf8');
+  // Development mode keys each module by its path, like "./src/card-page/form.ts".
+  const modules = [...text.matchAll(/"\.\/src\/[^"]+\.ts"/g)].map((m) => m[0]);
+  assert.ok(modules.includes('"./src/card-page/card-page.ts"'), 'module ids');
+  assert.deepEqual(
+    modules.filter((id) => /card-fields|credit-card\/credit-card\.ts/.test(id)),
+    [],
+  );
+  assert.doesNotMatch(text, /cardFields/);
 });

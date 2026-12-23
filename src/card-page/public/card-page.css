@@ -1,27 +1,43 @@
-/* The card page's look. Every look value is a custom property here, set to
-   Give's look (give-web's form-control-subtle, Bootstrap's has-error red and
-   help-block). Apps can't change them yet. */
+/* Give's font, served from the card page's own site (font-src 'self').
+   The system font shows until it loads (font-display: swap). */
+@font-face {
+  font-family: Inter;
+  src: url('/card/v1/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Every look value is a custom property, set to Give's look (give-web's form-control-subtle,
+   Bootstrap's has-error and help-block). The init's style can change some (src/card-messages/style.ts). */
 :root {
   --card-font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
+    Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
   --card-font-size: 16px;
+  --card-font-feature-settings: 'calt' 0;
   --card-text-color: #555;
   --card-label-color: #000;
   --card-label-font-size: 12px;
-  --card-label-font-weight: 600;
+  --card-label-font-weight: 500;
+  --card-label-letter-spacing: 1px;
+  --card-label-text-transform: uppercase;
   --card-background: #fff;
   --card-input-background: #fff;
   --card-input-disabled-background: #eee;
-  --card-placeholder-color: #999;
+  --card-input-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.075);
+  --card-input-padding-top: 7px;
+  --card-input-padding-bottom: 4px;
+  --card-input-padding-x: 12px;
+  --card-placeholder-color: #757575;
   --card-border-color: rgba(0, 0, 0, 0.2);
   --card-border-radius: 2px;
-  --card-focus-color: #66afe9;
+  --card-focus-color: #00c0d8;
   --card-error-color: #a94442;
+  --card-error-focus-color: #843534;
   --card-error-font-size: 85%;
   --card-error-font-weight: 600;
   --card-gap: 12px;
-  --card-input-height: 40px;
+  --card-input-height: 39px;
   --card-logo-width: 40px;
 }
 
@@ -33,6 +49,7 @@ body {
   color: var(--card-text-color);
   font-family: var(--card-font-family);
   font-size: var(--card-font-size);
+  font-feature-settings: var(--card-font-feature-settings);
 }
 
 #card-page {
@@ -61,7 +78,22 @@ body {
   color: var(--card-label-color);
   font-size: var(--card-label-font-size);
   font-weight: var(--card-label-font-weight);
-  text-transform: none;
+  letter-spacing: var(--card-label-letter-spacing);
+  text-transform: var(--card-label-text-transform);
+}
+
+/* Give's required mark (give-web's .is-required). Screen readers skip it. */
+.card-field label::after {
+  display: inline-block;
+  margin-left: 6px;
+  content: '*';
+  content: '*' / '';
+  font-size: 115%;
+  line-height: 0;
+}
+
+.card-field-optional label::after {
+  content: none;
 }
 
 .card-field input,
@@ -70,13 +102,16 @@ body {
   width: 100%;
   height: var(--card-input-height);
   margin: 0;
-  padding: 0 12px;
+  padding: var(--card-input-padding-top) var(--card-input-padding-x)
+    var(--card-input-padding-bottom) var(--card-input-padding-x);
   border: 1px solid var(--card-border-color);
   border-radius: var(--card-border-radius);
   background-color: var(--card-input-background);
+  box-shadow: var(--card-input-shadow);
   color: var(--card-text-color);
   font-family: inherit;
   font-size: inherit;
+  font-feature-settings: inherit;
 }
 
 .card-field input::placeholder {
@@ -84,11 +119,11 @@ body {
   opacity: 1;
 }
 
+/* Give's focus: the border turns blue, with no outline ring. */
 .card-field input:focus,
 .card-field select:focus {
   border-color: var(--card-focus-color);
   outline: none;
-  box-shadow: 0 0 0 1px var(--card-focus-color);
 }
 
 .card-field input:disabled {
@@ -96,7 +131,13 @@ body {
 }
 
 .card-field [aria-invalid='true'] {
+  border-color: var(--card-error-color);
   box-shadow: inset 0 0 0 1px var(--card-error-color);
+}
+
+.card-field [aria-invalid='true']:focus {
+  border-color: var(--card-error-focus-color);
+  box-shadow: inset 0 0 0 1px var(--card-error-focus-color);
 }
 
 .card-field-error {
@@ -115,9 +156,8 @@ body {
   padding-right: calc(var(--card-logo-width) + 20px);
 }
 
-/* The number mask (give-web's maskedNumber): the input's own text is hidden
-   and an overlay shows **** **** **** and the last 4. The left edge matches
-   the input's border and padding. */
+/* The number mask (give-web's maskedNumber): the input's text is hidden and an overlay shows
+   **** **** **** and the last 4, lined up with the input's border and padding. */
 .card-number-wrap input.is-masked {
   color: transparent;
   -webkit-text-fill-color: transparent;
@@ -125,8 +165,12 @@ body {
 
 .card-number-mask {
   position: absolute;
-  top: 50%;
-  left: 13px;
+  /* The input's text sits in its content box, which the uneven top and bottom
+     padding moves down from the middle, so the overlay moves the same amount. */
+  top: calc(
+    50% + (var(--card-input-padding-top) - var(--card-input-padding-bottom)) / 2
+  );
+  left: calc(1px + var(--card-input-padding-x));
   color: var(--card-text-color);
   font-feature-settings: 'calt' 0;
   pointer-events: none;

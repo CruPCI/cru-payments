@@ -1,5 +1,5 @@
 // Every string the page shows, copied verbatim from give-web src/common/app.config.js.
-import { card } from '../credit-card/credit-card';
+import { card } from '../credit-card/card-rules';
 import { ErrorKey, Field } from './validation';
 
 export interface Strings {

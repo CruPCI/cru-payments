@@ -1,5 +1,5 @@
-// Dev-only (EP-2342): serves the local test host page that plays the app around the card page.
-// Plain node:https, no dependencies. It serves only the files listed below, and only to this laptop.
+// Dev-only: serves the local test host page (the app around the card page) and the built cru-payments.js.
+// Plain node:https, no dependencies. Only the files listed below, and only to this laptop.
 const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,6 +12,7 @@ const CERT_FILE = path.join(
   '../../node_modules/.cache/webpack-dev-server/server.pem',
 );
 // The only files it serves. Anything else, in any spelling or case, is a 404.
+// `missing` is the 404 text when a listed file isn't on disk.
 const FILES = {
   '/': { file: 'index.html', type: 'text/html; charset=utf-8' },
   '/index.html': { file: 'index.html', type: 'text/html; charset=utf-8' },
@@ -20,6 +21,12 @@ const FILES = {
     type: 'text/javascript; charset=utf-8',
   },
   '/test-host.css': { file: 'test-host.css', type: 'text/css; charset=utf-8' },
+  // The one built file it serves. No other path under dist/ exists here.
+  '/cru-payments.js': {
+    file: '../../dist/cru-payments.js',
+    type: 'text/javascript; charset=utf-8',
+    missing: 'Run yarn build first',
+  },
 };
 const HEADERS = {
   'Content-Security-Policy':
@@ -61,7 +68,7 @@ function handle(req, res) {
 
   fs.readFile(path.join(ROOT, entry.file), (err, body) => {
     if (err) {
-      send(res, 404, 'text/plain; charset=utf-8', 'Not found');
+      send(res, 404, 'text/plain; charset=utf-8', entry.missing || 'Not found');
       return;
     }
     send(res, 200, entry.type, req.method === 'HEAD' ? undefined : body);

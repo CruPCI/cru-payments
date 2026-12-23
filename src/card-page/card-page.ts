@@ -1,6 +1,7 @@
 // pay.cru.org card page: shows the card boxes in the app's frame and talks to the app only by postMessage.
 // PCI: no console output, no storage, and card data never leaves except to TSYS and the result message.
-import { card } from '../credit-card/credit-card';
+import { cssVarsFor, readTsysCode } from '../card-messages/card-messages';
+import { card } from '../credit-card/card-rules';
 import { buildForm } from './form';
 import {
   allowedOriginsFor,
@@ -36,6 +37,10 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
 
   const start = (init: InitMessage, origin: string, send: Send) => {
     started = true;
+    // The app's look, set through the CSSOM so style-src 'self' still holds.
+    cssVarsFor(init.style || {}).forEach(([name, value]) => {
+      doc.documentElement.style.setProperty(name, value);
+    });
     const form = buildForm(doc, root, init);
     const rules = rulesFor(init);
     let showAll = false;
@@ -66,6 +71,8 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
 
     const runTokenize = (id: string | number) => {
       if (inFlight) {
+        // Answer, so an app that timed out and asks again isn't left waiting.
+        send({ type: 'error', id, code: 'busy' });
         return;
       }
       const values = form.values();
@@ -86,9 +93,23 @@ export function showCardPage(doc: Document, options?: CardPageOptions): void {
           showAll = false;
           sendChange();
         },
-        () => {
+        (error: unknown) => {
           inFlight = false;
-          send({ type: 'error', id, code: 'tokenize-failed' });
+          // Only TSYS's reason code may go back, and only when it passes the check.
+          const tsysCode = readTsysCode(
+            typeof error === 'object' && error !== null
+              ? (error as { tsysCode?: unknown }).tsysCode
+              : undefined,
+          );
+          const message: { type: string; [key: string]: unknown } = {
+            type: 'error',
+            id,
+            code: 'tokenize-failed',
+          };
+          if (tsysCode !== undefined) {
+            message.tsysCode = tsysCode;
+          }
+          send(message);
         },
       );
     };
