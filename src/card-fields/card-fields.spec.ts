@@ -673,6 +673,27 @@ describe('cardFields', () => {
       expect(Object.keys(page.ofType('init')[0])).not.toContain('numberLocked');
     });
 
+    it('needs no TSYS setup for a locked-number edit', () => {
+      let page: Page | undefined;
+      expect(() => {
+        page = open({
+          mode: 'edit',
+          savedCard: SAVED,
+          numberLocked: true,
+          deviceId: undefined,
+          manifest: undefined,
+        });
+      }).not.toThrow();
+      if (!page) {
+        return fail('mount threw');
+      }
+      page.load();
+      const init = page.ofType('init')[0];
+      expect(Object.keys(init)).not.toContain('deviceId');
+      expect(Object.keys(init)).not.toContain('manifest');
+      expect(init.numberLocked).toBe(true);
+    });
+
     it('sends the same start message again after a reload', () => {
       const page = open({ style: { fontSize: 16 } });
       page.load();
