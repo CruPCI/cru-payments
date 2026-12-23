@@ -5,12 +5,19 @@
 // change events; the result (token, CVV, BIN, expiry) goes only to the caller.
 import { Promise } from 'es6-promise';
 import {
+  callsTsys as modeCallsTsys,
   CardFieldsStyle,
+  DEVICE_ID,
   ERROR_MESSAGES,
   ErrorCode,
   Language,
+  LANGUAGES,
   Layout,
+  MANIFEST,
+  matches,
   Mode,
+  MODES,
+  oneOf,
   readTsysCode,
   validateStyle,
   VERSION,
@@ -96,8 +103,6 @@ const INIT_ENV: { [env in CardFieldsEnv]: 'staging' | 'production' } = {
   staging: 'staging',
   production: 'production',
 };
-const MODES: Mode[] = ['full', 'cvv-only', 'edit'];
-const LANGUAGES: Language[] = ['en', 'es'];
 const TITLES: { [language in Language]: string } = {
   en: 'Card details',
   es: 'Datos de la tarjeta',
@@ -161,14 +166,6 @@ function hasOwn(object: object, key: string): boolean {
 
 function isObject(value: unknown): value is MessageData {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function oneOf<T extends string>(value: unknown, list: T[]): value is T {
-  return typeof value === 'string' && list.indexOf(value as T) !== -1;
-}
-
-function matches(value: unknown, pattern: RegExp): value is string {
-  return typeof value === 'string' && pattern.test(value);
 }
 
 function makeError(code: ErrorCode, tsysCode?: string): CardFieldsError {
@@ -326,13 +323,11 @@ function mount(
   }
   const mode = options.mode;
   const language = options.language;
-  // Same rule as the card page's parseInit: only modes that can call TSYS need its setup info.
-  const callsTsys =
-    mode === 'full' || (mode === 'edit' && options.numberLocked !== true);
+  const callsTsys = modeCallsTsys(mode, options.numberLocked);
   if (
     callsTsys &&
-    (!matches(options.deviceId, /^\d+$/) ||
-      !matches(options.manifest, /^[0-9a-fA-F]+$/))
+    (!matches(options.deviceId, DEVICE_ID) ||
+      !matches(options.manifest, MANIFEST))
   ) {
     return fail('deviceId and manifest are required for this mode');
   }

@@ -2,10 +2,17 @@
 // The types both sides share live in src/card-messages/.
 
 import {
+  callsTsys,
   CardFieldsStyle,
+  DEVICE_ID,
   Language,
+  LANGUAGES,
   Layout,
+  MANIFEST,
+  matches,
   Mode,
+  MODES,
+  oneOf,
   validateStyle,
 } from '../card-messages/card-messages';
 
@@ -39,8 +46,6 @@ export type Send = (message: { type: string; [key: string]: unknown }) => void;
 
 type MessageData = { [key: string]: unknown };
 
-const MODES: Mode[] = ['full', 'cvv-only', 'edit'];
-const LANGUAGES: Language[] = ['en', 'es'];
 const ENVS: Env[] = ['staging', 'production'];
 
 const ALLOWED_ORIGINS: { [host: string]: string[] } = {
@@ -76,14 +81,6 @@ export function makeSend(parent: Window, origin: string): Send {
   return (message) => {
     parent.postMessage({ v: 1, ...message }, origin);
   };
-}
-
-function matches(value: unknown, pattern: RegExp): value is string {
-  return typeof value === 'string' && pattern.test(value);
-}
-
-function oneOf<T extends string>(value: unknown, list: T[]): value is T {
-  return typeof value === 'string' && list.indexOf(value as T) !== -1;
 }
 
 function digits(value: unknown): string | null {
@@ -159,14 +156,11 @@ export function parseInit(data: unknown): InitMessage | null {
     init.numberLocked = numberLocked === true;
   }
 
-  // Only modes that can call TSYS need its setup info.
-  const callsTsys =
-    mode === 'full' || (mode === 'edit' && init.numberLocked !== true);
-  if (callsTsys) {
+  if (callsTsys(mode, init.numberLocked)) {
     if (
       !oneOf(data.env, ENVS) ||
-      !matches(data.deviceId, /^\d+$/) ||
-      !matches(data.manifest, /^[0-9a-fA-F]+$/)
+      !matches(data.deviceId, DEVICE_ID) ||
+      !matches(data.manifest, MANIFEST)
     ) {
       return null;
     }

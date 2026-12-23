@@ -218,6 +218,16 @@ Returns an array of error message strings. For each invalid validator above, a s
 
 It is in `cru-payments.js` and `cru-payments-cc.js` (as `cruPayments.cardFields` in both). The full file, `cru-payments.js`, also has it as `cruPayments.creditCard.cardFields`, the very same helper. It is not in `cru-payments-ba.js`. Every message the helper and the card page exchange is written down in [docs/card-page-messages.md](docs/card-page-messages.md).
 
+**Not live yet:** the card page is not hosted at pay-stage.cru.org or pay.cru.org yet (EP-2339), so only `env: 'local'` works for now. Each card page also talks only to the app sites on its own list, and ignores every other site:
+
+| `env`        | Sites that may show the card page                                  |
+| ------------ | ------------------------------------------------------------------ |
+| `local`      | `https://localhost.cru.org:9000`, `https://localhost.cru.org:3001` |
+| `staging`    | `https://give-stage2.cru.org`                                      |
+| `production` | `https://give.cru.org`                                             |
+
+On any other site the frame loads but never answers, so you get only a `'not-started'` error. To add a site, change the card page's list in `src/card-page/messages.ts`.
+
 #### `cruPayments.cardFields.mount(target, options)`
 
 Adds the card page frame inside `target` and returns a `CardFields` object. `target` is an element or a CSS selector.
@@ -249,6 +259,8 @@ Options:
 | `timeoutMs`    | How long `tokenize()` waits for an answer. Default `30000`, kept between `5000` and `120000`.                                                    |
 
 `mount` throws an `Error` with a fixed message, and adds no frame, when `env`, `mode` or `language` is unknown, `deviceId` or `manifest` is missing where it is required, the target isn't found, or the target already holds card fields that haven't been destroyed.
+
+`mount` does not check `savedCard`. In `edit` mode, a missing `savedCard`, or one with a bad `lastFour` (not 4 digits), `expiryMonth` (not 1 to 12) or `expiryYear` (not 4 digits), comes back later as an `'error'` event with the code `'bad-init'`.
 
 ##### `style`
 
