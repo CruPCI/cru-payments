@@ -248,6 +248,7 @@ Values come from give-web `.form-control.form-control-subtle`, compiled with the
 - placeholder: give-web sets none, so use `#757575` (Chrome's default) explicitly
 - label 12px, weight 500, uppercase, `letter-spacing 1px`, `#000`, margin-bottom 4px
 - error text `#a94442`, 85%, weight 600, `line-height 1.25rem`
+- required mark: a `*` after each label, like give-web's `.is-required` (6px left margin, 115% size, hidden from screen readers). In edit mode the CVV label has no `*`, like give-web's `credit-card-cvv`, though a new card number still requires a CVV. (Added after the hand test.)
 
 Keep every value as a `--card-*` custom property.
 
