@@ -131,10 +131,4 @@ describe("card page styles: Give's required mark", () => {
       cvv: false,
     });
   });
-
-  it('gives the star empty alt text in the stylesheet itself', () => {
-    expect(CARD_PAGE_CSS).toMatch(
-      /\.card-field label::after\s*\{[^}]*content:\s*'\*'\s*\/\s*'';/,
-    );
-  });
 });

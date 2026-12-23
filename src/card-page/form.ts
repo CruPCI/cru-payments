@@ -271,7 +271,7 @@ export function buildForm(
   if (init.cvv) {
     const cvvInput = textInput(doc, 'cc-csc');
     maskCvvWhenNotFocused(cvvInput);
-    // Like Give, the CVV has no required mark in edit mode, where it may stay empty.
+    // Like Give, no required mark on the CVV in edit mode, though a new number still requires it.
     const optional = init.mode === 'edit';
     boxes.push(
       addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, cvvInput, optional),
