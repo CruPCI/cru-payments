@@ -20,7 +20,10 @@
     <main class="layout">
       <section class="panel settings" aria-labelledby="settings-title">
         <h2 id="settings-title">Pretend app settings</h2>
-        <p class="hint">Sent to the card page in the start message.</p>
+        <p class="hint">
+          Passed to <code>cruPayments.cardFields.mount</code>, which sends them
+          to the card page in the start message.
+        </p>
 
         <label class="field" for="mode">Mode</label>
         <select id="mode" aria-describedby="mode-help">
@@ -76,28 +79,31 @@
 
       <section class="panel preview" aria-labelledby="preview-title">
         <h2 id="preview-title">Card page</h2>
-        <div id="frame-slot" class="frame-slot">
+        <div id="card-frame-holder" class="frame-slot">
           <p class="hint">Press Start to load the card page here.</p>
         </div>
         <p class="actions">
           <button type="button" id="start" class="primary">Start</button>
           <button type="button" id="tokenize" disabled>Get token</button>
+          <button type="button" id="remove" disabled>Remove</button>
         </p>
       </section>
     </main>
 
     <section class="panel messages" aria-labelledby="messages-title">
       <div class="messages-head">
-        <h2 id="messages-title">Messages</h2>
+        <h2 id="messages-title">Events</h2>
         <button type="button" id="clear-log">Clear</button>
       </div>
       <p class="hint">
-        Newest first. Click a row to see the full message. The security code,
-        first 6 digits and expiry are always hidden.
+        What the cardFields helper tells the app, newest first. Click a row to
+        see the details. The security code, first 6 digits and expiry are always
+        hidden.
       </p>
       <ol id="log" class="log"></ol>
     </section>
 
+    <script src="/cru-payments.js"></script>
     <script src="/test-host.js"></script>
   </body>
 </html>

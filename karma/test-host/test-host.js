@@ -1,25 +1,28 @@
 // Dev-only (EP-2342): plays the app around the card page so a developer can try every mode by hand.
 // Runs in the browser on https://localhost.cru.org:3001. Use test card numbers only.
+// EP-2343: it uses the real cardFields helper from the built cru-payments.js, so the log shows
+// the helper's events, not the raw messages. The helper hides those, and this page adds no hook to see them.
 /* global window, document */
 (function () {
   'use strict';
 
-  const CARD_ORIGIN = 'https://localhost.cru.org:3000';
-  const CARD_URL = CARD_ORIGIN + '/card/v1/';
   const MANIFEST_URL = 'https://give-stage2.cru.org/cortex/tsys/manifest';
 
   const byId = (id) => document.getElementById(id);
   const log = byId('log');
+  const holder = byId('card-frame-holder');
   const tokenizeButton = byId('tokenize');
+  const removeButton = byId('remove');
   byId('savedYear').value = String(new Date().getFullYear() + 1);
 
-  let frame = null;
-  let nextId = 1;
+  // The mounted card fields, or null. Holds no card data.
+  let fields = null;
+  // Counts Start clicks, so a slow manifest request from an older click mounts nothing.
+  let starts = 0;
 
   const FROM = {
-    sent: 'App → page',
-    received: 'Page → app',
-    host: 'Test page',
+    app: 'Test page',
+    helper: 'cardFields',
   };
   const MODES = {
     full: 'Full',
@@ -37,21 +40,20 @@
     invalid: 'No token: some boxes have errors',
     'tokenize-failed': 'No token: TSYS failed or could not be reached',
     'bad-init': 'The card page could not use the start message',
+    'not-started': 'The card page did not say it was ready in time',
+    timeout: 'No token: the card page took too long to answer',
+    busy: 'No token: the card page is still working on an earlier request',
+    reloaded: 'No token: the card page reloaded before it answered',
+    destroyed: 'No token: the card fields were removed',
+    'not-ready': 'No token: the card page is not ready yet',
   };
 
-  function request(data) {
-    return data.id !== undefined ? ' (request ' + data.id + ')' : '';
-  }
-
-  // One plain sentence per message, so the log reads at a glance.
-  function summarize(data) {
-    if (!data || typeof data !== 'object') {
-      return JSON.stringify(data);
-    }
-    switch (data.type) {
-      case 'init':
+  // One plain sentence per row, so the log reads at a glance.
+  function summarize(type, data) {
+    switch (type) {
+      case 'started':
         return (
-          'Start: ' +
+          'Started: ' +
           [
             MODES[data.mode] || data.mode,
             LANGUAGES[data.language] || data.language,
@@ -61,9 +63,7 @@
             .join(', ')
         );
       case 'ready':
-        return 'Ready, ' + data.height + 'px tall';
-      case 'resize':
-        return 'Height is now ' + data.height + 'px';
+        return 'Ready';
       case 'change': {
         const brand = data.brand ? ' (' + data.brand + ')' : '';
         const errors = Object.keys(data.errors || {}).map(
@@ -76,42 +76,36 @@
         );
       }
       case 'tokenize':
-        return 'Asked for a token' + request(data);
+        return 'Asked for a token';
       case 'result':
         if (data.unchanged) {
-          return 'Saved card kept, expiry sent' + request(data);
+          return 'Saved card kept, expiry sent';
         }
         if (data.tsepToken) {
           return (
             'Got a token' +
-            (data.maskedCardNumber ? ' for ' + data.maskedCardNumber : '') +
-            request(data)
+            (data.maskedCardNumber ? ' for ' + data.maskedCardNumber : '')
           );
         }
-        return 'Got the security code, no token' + request(data);
+        return 'Got the security code, no token';
       case 'error':
         return (
           (ERRORS[data.code] ||
             (data.code ? 'Error: ' + data.code : 'Error with no code')) +
-          request(data)
+          (data.tsysCode ? ' (TSYS code ' + data.tsysCode + ')' : '')
         );
+      case 'removed':
+        return 'Removed the card page';
       default:
-        if (data.start) {
-          return 'Loading the card page';
-        }
-        if (data.manifestError) {
-          return 'Could not get the TSYS setup info: ' + data.manifestError;
-        }
-        return JSON.stringify(data);
+        return data.note || JSON.stringify(data);
     }
   }
 
-  function tone(data) {
-    const type = data && data.type;
+  function tone(type, data) {
     if (type === 'result') {
       return 'ok';
     }
-    if (type === 'error' || (data && data.manifestError)) {
+    if (type === 'error' || (data && data.problem)) {
       return 'bad';
     }
     return '';
@@ -124,26 +118,29 @@
     return span;
   }
 
-  function write(direction, data) {
+  function write(direction, type, data) {
     const row = document.createElement('li');
-    row.className = [direction, tone(data)].filter(Boolean).join(' ');
+    row.className = [direction, tone(type, data)].filter(Boolean).join(' ');
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     summary.appendChild(cell('time', new Date().toLocaleTimeString()));
     summary.appendChild(cell('dir', FROM[direction]));
-    summary.appendChild(cell('summary', summarize(data)));
-    summary.appendChild(
-      cell(
-        'type',
-        (data && data.type) || (direction === 'host' ? 'note' : '?'),
-      ),
-    );
+    summary.appendChild(cell('summary', summarize(type, data)));
+    summary.appendChild(cell('type', type));
     const full = document.createElement('pre');
     full.textContent = JSON.stringify(data, null, 2);
     details.appendChild(summary);
     details.appendChild(full);
     row.appendChild(details);
     log.insertBefore(row, log.firstChild);
+  }
+
+  function note(text, problem) {
+    write(
+      'app',
+      'note',
+      problem ? { note: text, problem: true } : { note: text },
+    );
   }
 
   // The result carries card data; keep it off the on-page log.
@@ -162,37 +159,27 @@
     return copy;
   }
 
-  function post(message) {
-    if (frame && frame.contentWindow) {
-      // Always the card page's exact origin, never '*'.
-      frame.contentWindow.postMessage(message, CARD_ORIGIN);
-      write('sent', message);
-    }
-  }
-
-  function readInit() {
-    const init = {
-      v: 1,
-      type: 'init',
+  function readOptions() {
+    const options = {
+      env: 'local',
       mode: byId('mode').value,
       language: byId('language').value,
       cvv: byId('mode').value === 'cvv-only' || byId('cvv').checked,
-      env: 'staging',
     };
-    if (init.mode === 'edit') {
-      init.numberLocked = byId('numberLocked').checked;
-      init.savedCard = {
+    if (options.mode === 'edit') {
+      options.numberLocked = byId('numberLocked').checked;
+      options.savedCard = {
         lastFour: byId('lastFour').value,
         expiryMonth: byId('savedMonth').value,
         expiryYear: byId('savedYear').value,
       };
     }
-    return init;
+    return options;
   }
 
-  function sendInit() {
-    const init = readInit();
-    window
+  // The TSYS setup info, or {} when it can't be had. cvv-only and locked edit don't need it.
+  function fetchManifest() {
+    return window
       .fetch(MANIFEST_URL)
       .then((response) => {
         if (!response.ok) {
@@ -200,60 +187,101 @@
         }
         return response.json();
       })
-      .then((body) => {
-        init.deviceId = body && body.deviceId;
-        init.manifest = body && body.manifest;
-      })
+      .then((body) => ({
+        deviceId: body && body.deviceId,
+        manifest: body && body.manifest,
+      }))
       .catch((err) => {
-        // cvv-only and locked edit don't need the manifest, so send init anyway.
-        write('host', { manifestError: String(err && err.message) });
-      })
-      .then(() => {
-        post(init);
-        tokenizeButton.disabled = false;
+        note(
+          'Could not get the TSYS setup info: ' + String(err && err.message),
+          true,
+        );
+        return {};
       });
   }
 
-  function setHeight(height) {
-    if (frame && typeof height === 'number' && height > 0) {
-      frame.style.height = height + 'px';
+  function remove() {
+    if (!fields) {
+      return;
     }
+    fields.destroy();
+    fields = null;
+    tokenizeButton.disabled = true;
+    removeButton.disabled = true;
+    write('app', 'removed', {});
   }
 
-  window.addEventListener('message', (event) => {
-    if (
-      event.origin !== CARD_ORIGIN ||
-      !frame ||
-      event.source !== frame.contentWindow
-    ) {
+  function mount(options) {
+    const helper = window.cruPayments && window.cruPayments.cardFields;
+    if (!helper) {
+      note('cru-payments.js did not load. Run yarn build, then reload.', true);
       return;
     }
-    const data = event.data;
-    write('received', redactCardData(data));
-    if (!data || typeof data !== 'object') {
+    let mounted;
+    try {
+      mounted = helper.mount('#card-frame-holder', options);
+    } catch (err) {
+      note('Could not start: ' + String(err && err.message), true);
       return;
     }
-    if (data.type === 'ready' || data.type === 'resize') {
-      setHeight(data.height);
+    fields = mounted;
+    mounted.on('ready', () => write('helper', 'ready', {}));
+    mounted.on('change', (change) =>
+      write('helper', 'change', {
+        valid: change.valid,
+        brand: change.brand,
+        errors: change.errors,
+      }),
+    );
+    mounted.on('error', (error) => write('helper', 'error', error));
+    tokenizeButton.disabled = false;
+    removeButton.disabled = false;
+    const shown = {
+      env: options.env,
+      mode: options.mode,
+      language: options.language,
+      cvv: options.cvv,
+    };
+    if (options.mode === 'edit') {
+      shown.numberLocked = options.numberLocked;
     }
-  });
+    if (mounted.warnings && mounted.warnings.length) {
+      shown.warnings = mounted.warnings.slice();
+    }
+    write('app', 'started', shown);
+  }
 
   byId('start').addEventListener('click', () => {
-    const slot = byId('frame-slot');
-    slot.textContent = '';
-    tokenizeButton.disabled = true;
-    frame = document.createElement('iframe');
-    frame.title = 'Card page';
-    frame.src = CARD_URL;
-    // The page answers ready only after init, so send init once the frame has loaded.
-    frame.addEventListener('load', sendInit);
-    slot.appendChild(frame);
-    write('host', { start: CARD_URL });
+    remove();
+    holder.textContent = '';
+    const start = ++starts;
+    const options = readOptions();
+    fetchManifest().then((setup) => {
+      if (start !== starts) {
+        return;
+      }
+      if (setup.deviceId !== undefined) {
+        options.deviceId = setup.deviceId;
+      }
+      if (setup.manifest !== undefined) {
+        options.manifest = setup.manifest;
+      }
+      mount(options);
+    });
   });
 
   tokenizeButton.addEventListener('click', () => {
-    post({ v: 1, type: 'tokenize', id: nextId++ });
+    if (!fields) {
+      return;
+    }
+    write('app', 'tokenize', {});
+    fields.tokenize().then(
+      (result) => write('helper', 'result', redactCardData(result)),
+      (error) => write('helper', 'error', error),
+    );
   });
+
+  removeButton.addEventListener('click', remove);
 
   byId('clear-log').addEventListener('click', () => {
     log.textContent = '';
