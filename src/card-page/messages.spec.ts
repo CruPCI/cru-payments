@@ -398,7 +398,6 @@ describe('card page messages', () => {
     });
   });
 
-  // EP-2343: the optional look and layout in init.
   describe('parseInit look and layout', () => {
     it("gives an empty look and Give's layout when the app sends neither", () => {
       const init = parseInit(fullInit());

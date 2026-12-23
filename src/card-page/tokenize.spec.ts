@@ -298,8 +298,7 @@ describe('card page tokenize', () => {
     });
   });
 
-  // The checks credit-card.ts's encrypt ran before it called TSYS. tokenize runs them
-  // itself now (card-rules.ts), so a bad card never reaches TSYS.
+  // tokenize checks the card itself (card-rules.ts), so a bad card never reaches TSYS.
   describe('checks the card before TSYS, like credit-card encrypt', () => {
     const bad: [string, Partial<FormValues>][] = [
       ['a number that fails the checksum', { cardNumber: '4111111111111112' }],
@@ -334,7 +333,6 @@ describe('card page tokenize', () => {
     });
   });
 
-  // Criterion 20: only a TSEPERR reason code leaves, and nothing else from TSYS.
   describe('TSYS reason code', () => {
     const goodErrors: [string, unknown][] = [
       [

@@ -1,6 +1,5 @@
-// Starts the local card page server and checks the security headers it really sends
-// for /card/v1/. Karma runs in the browser and can't read response headers, so this
-// runs in Node (`node --test`, from `yarn test`).
+// Checks the headers the local card page server really sends. Karma runs in the browser
+// and can't read response headers, so this runs in Node (`node --test`, from `yarn test`).
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { spawn } from 'node:child_process';
@@ -174,7 +173,6 @@ test('does not send X-Frame-Options, which would stop the app showing the page',
   assert.equal(response.headers['x-frame-options'], undefined);
 });
 
-// Criterion 14 (EP-2343): the page loads Give's font only from its own site.
 test("allows fonts only from the page's own site: font-src is exactly 'self'", () => {
   const directives = parseCsp(response.headers['content-security-policy']);
   assert.deepEqual(directives['font-src'], ["'self'"]);
@@ -205,7 +203,6 @@ test('the page and its styles point at the font by a same-site path only', () =>
   assert.doesNotMatch(css + html, /fonts\.googleapis|fonts\.gstatic|@import/);
 });
 
-// EP-2343: the card page bundle must not carry the app-side cardFields helper.
 test('the card page script does not include the cardFields helper', async () => {
   const script = await get(port, '/card/v1/card-page.js', true);
   assert.equal(script.status, 200);

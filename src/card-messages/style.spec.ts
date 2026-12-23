@@ -1,4 +1,3 @@
-// The one set of look rules both the helper and the card page use (EP-2343).
 import { CardFieldsStyle, cssVarsFor, validateStyle } from './style';
 
 type Data = { [key: string]: unknown };
@@ -104,8 +103,7 @@ describe('card look rules', () => {
     });
   });
 
-  // Review fix ff38ac0: only ASCII spaces and tabs inside rgb() and rgba(). A
-  // browser refuses other spaces, so the value would be lost instead of Give's.
+  // A browser refuses non-ASCII spaces in rgb(), so the value would be lost.
   describe('spaces inside rgb() and rgba()', () => {
     it('keeps plain spaces and tabs', () => {
       ['rgb( 1 ,\t2 , 3 )', 'rgba(\t1, 2, 3, 0.5 )'].forEach((value) =>
@@ -217,7 +215,6 @@ describe('card look rules', () => {
       expect(JSON.stringify(checked)).not.toContain('4111111111111111');
     });
 
-    // Review Focus 5
     it('drops __proto__ and constructor keys and never changes Object.prototype', () => {
       const input = JSON.parse(
         '{"__proto__": {"fontSize": 16, "polluted": 1}, "constructor": {"prototype": {"polluted": 1}}, "textColor": "#abc"}',

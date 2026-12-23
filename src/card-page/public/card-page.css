@@ -7,9 +7,8 @@
   font-display: swap;
 }
 
-/* The card page's look. Every look value is a custom property here, set to
-   Give's look (give-web's form-control-subtle, Bootstrap's has-error red and
-   help-block). The init's style can change some of them (src/card-messages/style.ts). */
+/* Every look value is a custom property, set to Give's look (give-web's form-control-subtle,
+   Bootstrap's has-error and help-block). The init's style can change some (src/card-messages/style.ts). */
 :root {
   --card-font-family:
     Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
@@ -143,9 +142,8 @@ body {
   padding-right: calc(var(--card-logo-width) + 20px);
 }
 
-/* The number mask (give-web's maskedNumber): the input's own text is hidden
-   and an overlay shows **** **** **** and the last 4. The left edge matches
-   the input's border and padding. */
+/* The number mask (give-web's maskedNumber): the input's text is hidden and an overlay shows
+   **** **** **** and the last 4, lined up with the input's border and padding. */
 .card-number-wrap input.is-masked {
   color: transparent;
   -webkit-text-fill-color: transparent;

@@ -1,7 +1,5 @@
-// Unit tests for the cardFields helper (EP-2343), beyond the answer key: the plan's
-// Review Focus 1 to 5 and the edge cases the spec leaves to the builder.
-// The spec plays the card page: it sends the page's messages from the page's origin
-// and frame. Setting the frame's src is recorded, so no page loads. Test card data only.
+// The spec plays the card page, sending its messages from the page's origin and frame.
+// Setting the frame's src is recorded, so no page loads. Test card data only.
 import { cardFields, CardFields } from './card-fields';
 
 type Data = { [key: string]: unknown };
@@ -194,7 +192,6 @@ describe('cardFields', () => {
     jasmine.clock().uninstall();
   });
 
-  // Review Focus 1
   describe('the target', () => {
     [
       ['a selector that does not parse', '##no'],
@@ -297,7 +294,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Review Focus 2
   describe('frame height', () => {
     [
       ['a string', '300'],
@@ -331,7 +327,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Review Focus 3
   describe('change events', () => {
     function heard(data: Data): unknown[] {
       const page = started();
@@ -435,7 +430,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Review Focus 4
   describe('destroy from inside a handler, or as an answer arrives', () => {
     it('runs no handler after destroy is called inside a change handler', () => {
       const page = started();
@@ -587,7 +581,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Review Focus 5
   describe('the look in init', () => {
     it('sends only good keys and names the rest, from own data keys only', () => {
       const getter = jasmine.createSpy('getter').and.returnValue('#abc');
@@ -811,7 +804,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Review fix 1d2f50c: the page answered with bad-init, so not-started must not follow.
   describe('bad-init and the start timer', () => {
     it('fires bad-init and no not-started, then times the next load afresh', () => {
       jasmine.clock().install();
@@ -831,8 +823,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Review fix 1e9eadc: with no id, the page may only send bad-init. The helper's
-  // own codes never come from the page.
   describe('page errors with no id', () => {
     [
       'timeout',
@@ -903,8 +893,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Agent review #1: only the card page's own origin and frame are heard, and
-  // the frame points only at that env's card page, sandboxed.
   describe('who the helper listens to', () => {
     const EVIL = 'https://evil.example';
 
@@ -960,7 +948,6 @@ describe('cardFields', () => {
     });
   });
 
-  // Agent review #2: tokenize's public rules.
   describe('tokenize rules', () => {
     it('rejects a waiting request with reloaded when the page reloads', async () => {
       const page = started();

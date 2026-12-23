@@ -1,7 +1,5 @@
-// The card, CVV and expiry rules, the check run before TSYS, and the call to
-// TSYS. credit-card.ts builds its exports from these, and the card page imports
-// this file directly. Keep it free of the app-side helper in src/card-fields
-// and of src/card-page, so the helper stays out of the card page bundle.
+// The card rules and the TSYS call, shared by credit-card.ts and the card page. Keep it free of
+// src/card-fields and src/card-page, so the helper stays out of the card page bundle.
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/throw';
 import { cleanInput } from '../utils/parsing';

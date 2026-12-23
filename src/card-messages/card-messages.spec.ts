@@ -1,5 +1,3 @@
-// The message contract both sides share (EP-2343): version, error texts and the
-// TSYS reason code check (criterion 20).
 import {
   ERROR_MESSAGES,
   readTsysCode,

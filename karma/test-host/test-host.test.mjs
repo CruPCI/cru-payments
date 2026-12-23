@@ -1,6 +1,5 @@
-// Checks the local test host page. It runs test-host.js in Node with a small stand-in
-// for the DOM and a stub cruPayments.cardFields, so no browser and no build are needed.
-// It never reads dist/: CI's test job doesn't build it. Test card data only.
+// Runs test-host.js in Node with a small DOM stand-in and a stub cruPayments.cardFields, so no
+// browser and no build are needed (CI's test job doesn't build dist/). Test card data only.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -15,9 +14,8 @@ const MANIFEST_URL = 'https://give-stage2.cru.org/cortex/tsys/manifest';
 
 const TAGS = ['li', 'details', 'summary', 'span', 'pre'];
 
-// A small stand-in for a DOM element: enough for test-host.js to build the log
-// rows. textContent reads the text of every child, and setting it drops the
-// children, as in a browser.
+// A small DOM element stand-in. textContent reads every child's text, and setting it
+// drops the children, as in a browser.
 function fakeElement(fields = {}) {
   const listeners = {};
   let ownText = '';
@@ -64,9 +62,8 @@ function fakeElement(fields = {}) {
   };
 }
 
-// A stand-in for cruPayments.cardFields. Each mount returns fields the test drives:
-// emit() plays an event from the helper, and tokenize() hands back a promise the
-// test settles with answer() or refuse().
+// A stand-in for cruPayments.cardFields. emit() plays a helper event, and tokenize() returns
+// a promise the test settles with answer() or refuse().
 function stubCardFields({ mountError, warnings = [] } = {}) {
   const mounts = [];
   const cardFields = {

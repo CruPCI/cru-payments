@@ -1,7 +1,3 @@
-// Rule 2 for the cardFields helper (EP-2343, criterion 17): whatever the card page
-// sends and whatever the app does, nothing the helper logs, stores, rejects with or
-// passes to a ready, change or error handler holds the card number, the CVV or the
-// token. Only a resolved result may hold the token and CVV, and only for the caller.
 // No network: the frame's src is recorded, not loaded, and the spec plays the page.
 import * as fc from 'fast-check';
 import { cardFields, CardFields } from '../card-fields/card-fields';

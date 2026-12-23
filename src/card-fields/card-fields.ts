@@ -1,8 +1,5 @@
-// cardFields: the app-side helper that shows the pay.cru.org card page in a
-// frame, relays its events, asks it for a token and cleans up.
-// PCI: no console output, no storage or cookies, and nothing from a result is
-// kept after it is handed to the caller. The page never sends card digits in
-// change events; the result (token, CVV, BIN, expiry) goes only to the caller.
+// The app-side helper that shows the pay.cru.org card page in a frame. PCI: no console output,
+// no storage or cookies, and the result (token, CVV, BIN, expiry) goes only to the caller, unkept.
 import { Promise } from 'es6-promise';
 import {
   callsTsys as modeCallsTsys,
@@ -114,10 +111,8 @@ const MIN_TIMEOUT_MS = 5000;
 const MAX_TIMEOUT_MS = 120000;
 const START_TIMEOUT_MS = 15000;
 
-// Elements that hold a card page that hasn't been destroyed. Holds elements
-// only, never card data. Made on the first mount, not at load: IE 10 and 11
-// have no WeakSet, and the bundles must still load there. Without WeakSet it
-// falls back to a plain list, and destroy takes its element back out.
+// Elements holding a live card page, never card data. Made on first mount, not at load, since
+// IE 10 and 11 have no WeakSet and the bundles must still load there; it falls back to a list.
 interface ElementSet {
   add(element: object): unknown;
   has(element: object): boolean;
@@ -435,9 +430,8 @@ function mount(
   const onPageError = (data: MessageData) => {
     const code = data.code;
     if (data.id === undefined) {
-      // bad-init is the only error the page sends with no id. Every other
-      // code is ignored here, and the helper's own codes (timeout,
-      // not-started, destroyed, not-ready, reloaded) never come from the page.
+      // The page may send only bad-init with no id. Any other code is ignored, so the
+      // helper's own codes (timeout, not-started and the rest) never come from the page.
       if (code === 'bad-init') {
         // The page answered and refused to start. That is the error to report,
         // so not-started must not follow it. The next load starts a new timer.

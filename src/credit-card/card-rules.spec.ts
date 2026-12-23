@@ -1,6 +1,3 @@
-// EP-2343 review fix 3ad6fb2: the card rules and the call to TSYS live once, in
-// card-rules.ts. credit-card.ts (what apps use) and the card page share them, and
-// credit-card.ts still offers exactly what it did. Test card numbers only.
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import 'rxjs/add/observable/throw';

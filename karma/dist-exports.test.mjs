@@ -1,7 +1,4 @@
-// Criterion 16 (EP-2343): the three built files apps load still offer everything they
-// did, the card files also offer cardFields, and the bank-only file does not.
-// It reads dist/, so it needs a build first and is not part of `yarn test` (CI's test
-// job doesn't build). Run it with:
+// Reads dist/, so it is not part of `yarn test` (CI's test job doesn't build). Run it with:
 //   yarn build && node --test karma/dist-exports.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -125,8 +122,7 @@ test('cru-payments-ba.js offers every bank function and nothing new', () => {
   );
 });
 
-// Review fix 6c99b6d: the bundles load, and cardFields works, in a browser with no
-// ES2015 collections (IE 10 and 11 have no WeakSet).
+// IE 10 and 11 have no WeakSet: the bundles must still load there and cardFields still work.
 const NO_ES2015 =
   'delete globalThis.WeakSet; delete globalThis.WeakMap; delete globalThis.Map;' +
   ' delete globalThis.Set; delete globalThis.Symbol;';

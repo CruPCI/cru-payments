@@ -399,7 +399,6 @@ describe('card page', () => {
     });
   });
 
-  // EP-2343: the app's look, set as --card-* properties on the page's own root.
   describe('the look', () => {
     function cardProperties(doc: Document): { [name: string]: string } {
       const found: { [name: string]: string } = {};
@@ -761,7 +760,6 @@ describe('card page', () => {
       expect(JSON.stringify(page.messages())).not.toContain('SECRET-MARKER');
     });
 
-    // EP-2343 spec, "Busy reply": a tokenize while one is running gets busy, not silence.
     it('answers a tokenize while one is running with busy, and still answers the first', async () => {
       const answer = new Subject<unknown>();
       encryptSpy.and.returnValue(answer);
@@ -939,7 +937,6 @@ describe('card page', () => {
     const resizes = page.ofType('resize');
     const short = resizes[resizes.length - 1].height as number;
     expect(short).toBeLessThan(tall);
-    // The frame now fits the content: no scrolling needed.
     const view = page.doc.defaultView as Window;
     expect(page.doc.documentElement.scrollHeight).toBeLessThanOrEqual(
       view.innerHeight,
@@ -1025,10 +1022,8 @@ describe('card page with TSYS staging', () => {
       expect(JSON.stringify(result)).not.toContain(VISA);
       app.posted().forEach((p) => expect(p.targetOrigin).toBe(APP));
       expect(app.box('cvv').value).toBe('');
-      // 25s, not 10s: the Referer launcher (karma/chrome-referer-launcher.js) turns on
-      // Puppeteer's request interception. Puppeteer then works through the DevTools
-      // frame events for the ~344 frames the earlier specs made, and a paused request
-      // waits behind them, so the first request here (the manifest) can take ~10s.
+      // 25s: the Referer launcher's request interception makes this first request wait behind
+      // DevTools events for the ~344 frames earlier specs made, which can take ~10s.
     }, 25000);
   });
 });

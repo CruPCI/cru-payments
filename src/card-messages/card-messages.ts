@@ -1,5 +1,4 @@
-// The message contract shared by the app-side helper (src/card-fields/) and the
-// card page (src/card-page/). Both sides import it, so they can't drift apart.
+// The message contract both the helper and the card page import, so they can't drift apart.
 // Nothing here may import from src/card-page/, src/card-fields/ or rxjs.
 
 export const VERSION = 1;

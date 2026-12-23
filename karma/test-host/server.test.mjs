@@ -218,9 +218,8 @@ test('run directly with no certificate, it says to start the card page first and
   assert.doesNotMatch(child.stdout, /Test host:/);
 });
 
-// Runs server.js's handler in a child node whose fs.readFile answers for the built file
-// from a stand-in, so the test never needs dist/ (CI's test job doesn't build it).
-// `built` is the stand-in's text, or null for "not built yet".
+// Runs the handler in a child node whose fs.readFile answers for the built file with `built`
+// (null for not built yet), so the test never needs dist/ (CI's test job doesn't build it).
 function handleWithStubbedDist(paths, built) {
   const script = `
 const fs = require('node:fs');
@@ -294,7 +293,6 @@ test('serves the built cru-payments.js at /cru-payments.js, and nothing else fro
     assert.equal(response.status, 404, response.url);
     assert.doesNotMatch(response.body, /STAND-IN/, response.url);
   }
-  // Only the one built file was ever read.
   assert.deepEqual(
     reads.filter((file) => file.includes('dist')),
     [path.join('..', '..', 'dist', 'cru-payments.js')],

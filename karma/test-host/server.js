@@ -1,6 +1,5 @@
-// Dev-only (EP-2342): serves the local test host page that plays the app around the card page.
-// Plain node:https, no dependencies. It serves only the files listed below, and only to this laptop.
-// EP-2343: it also serves the built dist/cru-payments.js, so the page uses the real cardFields helper.
+// Dev-only: serves the local test host page (the app around the card page) and the built cru-payments.js.
+// Plain node:https, no dependencies. Only the files listed below, and only to this laptop.
 const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');

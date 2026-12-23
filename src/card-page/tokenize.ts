@@ -1,8 +1,5 @@
-// Swaps the card number for a TSYS token. The full number goes only to TSYS.
-// Errors carry no detail: TSYS's message and data never leave this function.
-// The one exception: when TSYS's error has a reason code like TSEPERR911, the
-// error is { tsysCode } with only that code, checked by tsysCodeFromError.
-// CVV-only and edit with no new number never call TSYS.
+// The full number goes only to TSYS. Errors carry no detail, except { tsysCode } when TSYS's
+// error has a reason code like TSEPERR911 that passes tsysCodeFromError.
 import { Observable } from 'rxjs/Observable';
 import 'rxjs/add/observable/of';
 import { Observer } from 'rxjs/Observer';

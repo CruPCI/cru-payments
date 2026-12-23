@@ -122,9 +122,8 @@ function isValid(key: StyleKey, value: unknown): boolean {
   return false;
 }
 
-// Builds a new style from known keys only. Reads own enumerable data
-// properties only, so getters never run and __proto__ or constructor are
-// dropped like any other unknown key. `dropped` holds key names, never values.
+// Builds a new style from own enumerable data properties with known keys, so getters never run
+// and __proto__ is dropped like any unknown key. `dropped` holds key names, never values.
 export function validateStyle(input: unknown): {
   style: CardFieldsStyle;
   dropped: string[];

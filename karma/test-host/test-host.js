@@ -1,7 +1,5 @@
-// Dev-only (EP-2342): plays the app around the card page so a developer can try every mode by hand.
-// Runs in the browser on https://localhost.cru.org:3001. Use test card numbers only.
-// EP-2343: it uses the real cardFields helper from the built cru-payments.js, so the log shows
-// the helper's events, not the raw messages. The helper hides those, and this page adds no hook to see them.
+// Dev-only: plays the app around the card page on https://localhost.cru.org:3001. Test card numbers only.
+// It uses the real cardFields from the built cru-payments.js, so the log shows the helper's events, not raw messages.
 /* global window, document */
 (function () {
   'use strict';
