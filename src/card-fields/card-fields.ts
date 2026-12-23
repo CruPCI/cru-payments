@@ -110,14 +110,46 @@ const MAX_TIMEOUT_MS = 120000;
 const START_TIMEOUT_MS = 15000;
 
 // Elements that hold a card page that hasn't been destroyed. Holds elements
-// only, never card data, and lets them be garbage collected.
+// only, never card data. Made on the first mount, not at load: IE 10 and 11
+// have no WeakSet, and the bundles must still load there. Without WeakSet it
+// falls back to a plain list, and destroy takes its element back out.
 interface ElementSet {
   add(element: object): unknown;
   has(element: object): boolean;
   delete(element: object): boolean;
 }
-declare const WeakSet: { new (): ElementSet };
-const mountedTargets: ElementSet = new WeakSet();
+declare const WeakSet: { new (): ElementSet } | undefined;
+let mountedTargets: ElementSet | undefined;
+
+function makeElementList(): ElementSet {
+  const list: object[] = [];
+  return {
+    add(element: object) {
+      if (list.indexOf(element) === -1) {
+        list.push(element);
+      }
+    },
+    has(element: object) {
+      return list.indexOf(element) !== -1;
+    },
+    delete(element: object) {
+      const index = list.indexOf(element);
+      if (index === -1) {
+        return false;
+      }
+      list.splice(index, 1);
+      return true;
+    },
+  };
+}
+
+function getMountedTargets(): ElementSet {
+  if (!mountedTargets) {
+    mountedTargets =
+      typeof WeakSet === 'undefined' ? makeElementList() : new WeakSet();
+  }
+  return mountedTargets;
+}
 
 function fail(reason: string): never {
   throw new Error('cardFields.mount: ' + reason);
@@ -309,7 +341,7 @@ function mount(
     return fail('deviceId and manifest are required for this mode');
   }
   const element = resolveTarget(target);
-  if (mountedTargets.has(element)) {
+  if (getMountedTargets().has(element)) {
     return fail('target already has card fields');
   }
 
@@ -555,11 +587,11 @@ function mount(
     if (iframe.parentNode) {
       iframe.parentNode.removeChild(iframe);
     }
-    mountedTargets.delete(element);
+    getMountedTargets().delete(element);
     rejectPending('destroyed');
   };
 
-  mountedTargets.add(element);
+  getMountedTargets().add(element);
   window.addEventListener('message', onMessage);
   iframe.addEventListener('load', onLoad);
   element.appendChild(iframe);
