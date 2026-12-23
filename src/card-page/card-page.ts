@@ -1,7 +1,7 @@
 // pay.cru.org card page: shows the card boxes in the app's frame and talks to the app only by postMessage.
 // PCI: no console output, no storage, and card data never leaves except to TSYS and the result message.
 import { cssVarsFor, readTsysCode } from '../card-messages/card-messages';
-import { card } from './card-rules';
+import { card } from '../credit-card/card-rules';
 import { buildForm } from './form';
 import {
   allowedOriginsFor,

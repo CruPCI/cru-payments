@@ -8,9 +8,9 @@ import 'rxjs/add/observable/of';
 import { Observer } from 'rxjs/Observer';
 import { Subscription } from 'rxjs/Subscription';
 import { tsysCodeFromError } from '../card-messages/card-messages';
-import { encrypt, init as initTsys } from '../payment-providers/tsys/tsys';
+import { card, encrypt } from '../credit-card/card-rules';
+import { init as initTsys } from '../payment-providers/tsys/tsys';
 import { cleanInput } from '../utils/parsing';
-import { card, validate } from './card-rules';
 import { InitMessage } from './messages';
 import { FormValues, keepsSavedNumber, rulesFor } from './validation';
 
@@ -49,16 +49,13 @@ export function tokenize(
       const number = cleanInput(values.cardNumber);
       const code = init.cvv ? cleanInput(values.cvv) : null;
       initTsys(init.env, init.deviceId, init.manifest);
-      // The same check credit-card.ts's encrypt runs before it calls TSYS.
-      if (!validate(number, code, values.expiryMonth, values.expiryYear)) {
-        fail();
-        return undefined;
-      }
+      // The library's own encrypt: it checks the card first, so a bad card
+      // never reaches TSYS, and its error then carries no tsysCode.
       subscription = encrypt(
         number,
         code,
-        Number(cleanInput(values.expiryMonth)),
-        Number(cleanInput(values.expiryYear)),
+        values.expiryMonth,
+        values.expiryYear,
       ).subscribe(
         (response: { [key: string]: unknown } | null) => {
           if (done) {
