@@ -61,9 +61,12 @@ const STYLE_KEYS: StyleKey[] = [
 ];
 
 const HEX_COLOR = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-const RGB_COLOR = /^rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)$/;
+// Only ASCII spaces and tabs around the numbers. \s would also let through
+// spaces a browser refuses (like U+00A0), and the fallback would be lost.
+const RGB_COLOR =
+  /^rgb\([ \t]*(\d{1,3})[ \t]*,[ \t]*(\d{1,3})[ \t]*,[ \t]*(\d{1,3})[ \t]*\)$/;
 const RGBA_COLOR =
-  /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d*\.?\d+)\s*\)$/;
+  /^rgba\([ \t]*(\d{1,3})[ \t]*,[ \t]*(\d{1,3})[ \t]*,[ \t]*(\d{1,3})[ \t]*,[ \t]*(\d*\.?\d+)[ \t]*\)$/;
 
 function isChannel(value: string): boolean {
   return Number(value) <= 255;
