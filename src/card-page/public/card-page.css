@@ -82,6 +82,20 @@ body {
   text-transform: var(--card-label-text-transform);
 }
 
+/* Give's required mark (give-web's .is-required). Screen readers skip it. */
+.card-field label::after {
+  display: inline-block;
+  margin-left: 6px;
+  content: '*';
+  content: '*' / '';
+  font-size: 115%;
+  line-height: 0;
+}
+
+.card-field-optional label::after {
+  content: none;
+}
+
 .card-field input,
 .card-field select {
   box-sizing: border-box;

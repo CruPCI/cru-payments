@@ -133,9 +133,11 @@ function addBox(
   field: Field,
   labelText: string,
   input: HTMLInputElement | HTMLSelectElement,
+  optional = false,
 ): Box {
   const wrapper = doc.createElement('div');
-  wrapper.className = 'card-field card-field-' + field;
+  wrapper.className =
+    'card-field card-field-' + field + (optional ? ' card-field-optional' : '');
 
   input.id = field;
   input.name = field;
@@ -269,7 +271,11 @@ export function buildForm(
   if (init.cvv) {
     const cvvInput = textInput(doc, 'cc-csc');
     maskCvvWhenNotFocused(cvvInput);
-    boxes.push(addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, cvvInput));
+    // Like Give, the CVV has no required mark in edit mode, where it may stay empty.
+    const optional = init.mode === 'edit';
+    boxes.push(
+      addBox(doc, expiryRow, 'cvv', strings.SEC_CODE, cvvInput, optional),
+    );
   }
 
   const boxFor = (field: Field): Box | undefined =>
