@@ -444,6 +444,11 @@ function mount(
   const onPageError = (data: MessageData) => {
     const code = data.code;
     if (data.id === undefined) {
+      if (code === 'bad-init') {
+        // The page answered and refused to start. That is the error to report,
+        // so not-started must not follow it. The next load starts a new timer.
+        clearStartTimer();
+      }
       if (isErrorCode(code)) {
         emit('error', () => makeError(code));
       }
