@@ -217,3 +217,93 @@ test('run directly with no certificate, it says to start the card page first and
   assert.match(child.stderr, /yarn start:card-page/);
   assert.doesNotMatch(child.stdout, /Test host:/);
 });
+
+// Runs server.js's handler in a child node whose fs.readFile answers for the built file
+// from a stand-in, so the test never needs dist/ (CI's test job doesn't build it).
+// `built` is the stand-in's text, or null for "not built yet".
+function handleWithStubbedDist(paths, built) {
+  const script = `
+const fs = require('node:fs');
+const path = require('node:path');
+const realReadFile = fs.readFile;
+globalThis.reads = [];
+fs.readFile = (file, ...rest) => {
+  const done = rest[rest.length - 1];
+  globalThis.reads.push(path.relative(${JSON.stringify(path.dirname(SERVER))}, String(file)));
+  if (String(file).split(path.sep).join('/').endsWith('dist/cru-payments.js')) {
+    const built = ${JSON.stringify(built)};
+    if (built === null) {
+      const error = new Error('ENOENT: no such file');
+      error.code = 'ENOENT';
+      return done(error);
+    }
+    return done(null, Buffer.from(built));
+  }
+  return realReadFile(file, ...rest);
+};
+const { handle } = require(${JSON.stringify(SERVER)});
+const paths = ${JSON.stringify(paths)};
+const out = [];
+let left = paths.length;
+paths.forEach((url, i) => {
+  const res = {
+    headersSent: false,
+    writeHead(status, headers) { this.status = status; this.headers = headers; this.headersSent = true; },
+    end(body) {
+      out[i] = { url, status: this.status, type: this.headers && this.headers['Content-Type'], body: body === undefined ? '' : String(body) };
+      if (--left === 0) process.stdout.write(JSON.stringify({ out, reads: globalThis.reads }));
+    },
+  };
+  handle({ method: 'GET', url }, res);
+});
+`;
+  const child = spawnSync(process.execPath, ['-e', script], {
+    encoding: 'utf8',
+    timeout: 5000,
+  });
+  assert.equal(child.status, 0, child.stderr);
+  return JSON.parse(child.stdout);
+}
+
+test('serves the built cru-payments.js at /cru-payments.js, and nothing else from dist/', () => {
+  const { out, reads } = handleWithStubbedDist(
+    [
+      '/cru-payments.js',
+      '/cru-payments-cc.js',
+      '/cru-payments-ba.js',
+      '/dist/cru-payments.js',
+      '/Cru-Payments.js',
+      '/CRU-PAYMENTS.JS',
+      '/cru-payments.JS',
+      '/cru-payments.js/',
+      '/cru-payments.js%00',
+      '/cru-payments.js.map',
+      '/../../dist/cru-payments.js',
+      '/%2e%2e/%2e%2e/dist/cru-payments.js',
+      '/..%2f..%2fdist%2fcru-payments.js',
+      '/../../package.json',
+      '/./cru-payments.js/../../../dist/cru-payments-ba.js',
+    ],
+    'window.cruPayments = "STAND-IN";',
+  );
+  const [served, ...refused] = out;
+  assert.equal(served.status, 200);
+  assert.equal(served.type, 'text/javascript; charset=utf-8');
+  assert.equal(served.body, 'window.cruPayments = "STAND-IN";');
+  for (const response of refused) {
+    assert.equal(response.status, 404, response.url);
+    assert.doesNotMatch(response.body, /STAND-IN/, response.url);
+  }
+  // Only the one built file was ever read.
+  assert.deepEqual(
+    reads.filter((file) => file.includes('dist')),
+    [path.join('..', '..', 'dist', 'cru-payments.js')],
+  );
+});
+
+test('answers 404 with "Run yarn build first" when cru-payments.js is not built', () => {
+  const { out } = handleWithStubbedDist(['/cru-payments.js', '/'], null);
+  assert.equal(out[0].status, 404);
+  assert.equal(out[0].body, 'Run yarn build first');
+  assert.equal(out[1].status, 200, 'the page itself is still served');
+});

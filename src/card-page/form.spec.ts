@@ -1,4 +1,4 @@
-import { card } from '../credit-card/credit-card';
+import { card } from './card-rules';
 import { cardTypeConsts } from '../credit-card/card-number/utils/card-types';
 import { buildForm, CardForm } from './form';
 import { InitMessage, SavedCard } from './messages';
