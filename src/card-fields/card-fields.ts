@@ -171,10 +171,6 @@ function matches(value: unknown, pattern: RegExp): value is string {
   return typeof value === 'string' && pattern.test(value);
 }
 
-function isErrorCode(value: unknown): value is ErrorCode {
-  return typeof value === 'string' && hasOwn(ERROR_MESSAGES, value);
-}
-
 function makeError(code: ErrorCode, tsysCode?: string): CardFieldsError {
   const error: CardFieldsError = { code, message: ERROR_MESSAGES[code] };
   if (tsysCode !== undefined) {
@@ -444,13 +440,14 @@ function mount(
   const onPageError = (data: MessageData) => {
     const code = data.code;
     if (data.id === undefined) {
+      // bad-init is the only error the page sends with no id. Every other
+      // code is ignored here, and the helper's own codes (timeout,
+      // not-started, destroyed, not-ready, reloaded) never come from the page.
       if (code === 'bad-init') {
         // The page answered and refused to start. That is the error to report,
         // so not-started must not follow it. The next load starts a new timer.
         clearStartTimer();
-      }
-      if (isErrorCode(code)) {
-        emit('error', () => makeError(code));
+        emit('error', () => makeError('bad-init'));
       }
       return;
     }
