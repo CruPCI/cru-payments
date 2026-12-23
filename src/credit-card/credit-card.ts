@@ -17,6 +17,7 @@ import {
 import { encrypt as creditCardEncrypt } from '../payment-providers/tsys/tsys';
 
 export { init } from '../payment-providers/tsys/tsys';
+export { cardFields } from '../card-fields/card-fields';
 
 export const card = {
   validate: {
