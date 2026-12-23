@@ -1,7 +1,13 @@
 // The card page's half of the message contract with the app. Every message carries v: 1.
 // The types both sides share live in src/card-messages/.
 
-import { Language, Mode } from '../card-messages/card-messages';
+import {
+  CardFieldsStyle,
+  Language,
+  Layout,
+  Mode,
+  validateStyle,
+} from '../card-messages/card-messages';
 
 export type { Language, Layout, Mode } from '../card-messages/card-messages';
 export type Env = 'staging' | 'production';
@@ -23,6 +29,10 @@ export interface InitMessage {
   manifest?: string;
   numberLocked?: boolean;
   savedCard?: SavedCard;
+  // parseInit always sets these. Optional so an InitMessage built by hand
+  // (like the specs' fixtures) still type-checks; a missing style means Give's look.
+  style?: CardFieldsStyle;
+  layout?: Layout;
 }
 
 export type Send = (message: { type: string; [key: string]: unknown }) => void;
@@ -128,7 +138,17 @@ export function parseInit(data: unknown): InitMessage | null {
     return null;
   }
 
-  const init: InitMessage = { v: 1, type: 'init', mode, language, cvv };
+  const init: InitMessage = {
+    v: 1,
+    type: 'init',
+    mode,
+    language,
+    cvv,
+    // A bad look value is dropped, never a reason to refuse the init.
+    style: validateStyle(data.style).style,
+    // Give's is the only layout so far; any other name falls back to it.
+    layout: 'give',
+  };
 
   if (mode === 'edit') {
     const savedCard = parseSavedCard(data.savedCard);

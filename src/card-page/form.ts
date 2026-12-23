@@ -1,5 +1,5 @@
 // Builds the card boxes and reads their values. Card data stays in the inputs; nothing here keeps a copy.
-import { card } from '../credit-card/credit-card';
+import { card } from './card-rules';
 import { stripNonDigits } from '../utils/parsing';
 import { brandLogo } from './logos';
 import { InitMessage } from './messages';
