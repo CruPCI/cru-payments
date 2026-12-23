@@ -42,6 +42,8 @@ This ticket gives every app one small, safe helper in cru-payments to show the c
 
    No error ever carries card details or the token service's own reply.
 
+   One exception, decided on this ticket's Dec 21 comment: when the token service fails, the error can also carry the token service's short reason code (like TSEPERR911), so developers can tell "the token service refused our site" from "the token service is down". It is passed along only when it is the letters TSEPERR followed by numbers. Anything else is dropped. Donors never see it.
+
 7. **A look option.** Each value is checked, and a value that fails the check is ignored and Give's value is used instead:
    - a font, picked by name from a short list
    - text size
@@ -59,7 +61,8 @@ This ticket gives every app one small, safe helper in cru-payments to show the c
 - Layouts other than Give's: expiry as one MM/YY box, expiry as two text boxes, or an inline security code box. Each app's own ticket can add one.
 - Any font other than Give's font and the computer's built-in fonts. Summer Missions' font and partners' own fonts fall back to a built-in font.
 - Passing raw style rules, style sheet links or font links into the card page. Never allowed.
-- Sending the token service's own error codes to apps. Deferred, as noted on this ticket on Dec 21.
+- How Give logs the token service's reason code. That is Give's ticket (EP-2344).
+- Any reason code that is not TSEPERR plus numbers, and the token service's message or reply. Never sent.
 - Hosting on pay-stage.cru.org and pay.cru.org (EP-2339), including adding Give's font to that site's security rules.
 - Removing or changing the existing card functions apps use today.
 - Screen reader, autofill and other-browser testing (EP-2353).
@@ -101,6 +104,7 @@ Use only test cards: Visa 4111111111111111, security code 123, expiry 12 of next
 17. The new helper never writes card data, the security code or the token to the console, storage or cookies, and keeps nothing after the request it belongs to. _(Automated)_
 18. A developer can read, in one written page, every message the app and card page exchange, what each field means, and the version rule. _(Review)_
 19. If the card page reloads inside the frame, a token request that was waiting ends with the "reloaded" error, and the app can ask again once the page is ready. If the card page never says it is ready within 15 seconds of loading, the app hears "the card page could not start". _(Automated)_
+20. When the token service fails with a reason code like TSEPERR911, the app's "token service failed" error carries that code. A reason code that is not TSEPERR plus numbers (for example A0000, a code with extra text after it, or a card number) is never passed along, and the token service's message and reply never are either. _(Automated, with made-up token service replies.)_
 
 Risky: yes
 
@@ -152,6 +156,7 @@ interface CardFields {
 ```
 
 - **Error codes** (`code` on rejections and `error` events), each with a fixed English `message`: `invalid`, `tokenize-failed`, `bad-init`, `not-started`, `timeout`, `busy`, `reloaded`, `destroyed`, `not-ready`.
+- **`tsysCode`** (criterion 20): a `tokenize-failed` rejection also has `tsysCode` when the page's `error` message carried one that passes the same shared check (a string, then `/^TSEPERR\d{1,6}$/`). The helper checks it again itself and never trusts the page's value as is. It copies only that one string; no other field of the page's error is copied. Rejection shape: `{ code, message, tsysCode? }`, with the key left out when there is no valid code.
 
 - **`mount` throws synchronously** (fixed English message, no card data) for:
   - an unknown `env`, `mode` or `language`
@@ -207,6 +212,11 @@ interface CardFields {
 
 - **`init` gains optional `style` and `layout`.** Adding optional fields doesn't break v1 (EP-2343 comment, Dec 21).
 - **Busy reply.** Today `card-page.ts` silently drops a `tokenize` that arrives while one is in flight, so a retry after a helper timeout would also time out. The page now answers it with `{ type: 'error', id, code: 'busy' }`. This is a new error code within v1. Apps on the helper treat it as a rejection.
+- **`tsysCode` on `tokenize-failed`** (criterion 20; the proposal in the EP-2343 Dec 21 comment). Send `{ type: 'error', id, code: 'tokenize-failed', tsysCode }` only when a valid code is found; otherwise send exactly today's message and **leave the `tsysCode` key out** (not `tsysCode: undefined`, since the existing card page test uses an exact `toEqual`). Never TSYS's `message`, `status`, `body` or the rest of `data`.
+  - **Where the code is.** Only two paths carry it: the TSYS load failure (`tsepHandler` `ErrorEvent`, whose whole event is the error's `data`; seen live as `{ responseCode: 'TSEPERR911', status: 'FAIL', message: 'Authentication Failed' }`), and a token reply that is HTTP 200 with status not `PASS`, when TSYS puts `responseCode` at the top of it (not yet seen live). Every other failure has no code and sends no `tsysCode`: HTTP errors (`data` is `{ status, statusText, body }`; do **not** parse the `body` string), network errors, "Encryption error", "Error parsing TSYS code", missing functions, a thrown `Error`, and credit-card's own string error `'Credit card details invalid'`.
+  - **The check, in this order:** the error is a non-null object; its `data` is a non-null object; `data.responseCode` has `typeof === 'string'`; it matches `/^TSEPERR\d{1,6}$/`. The `typeof` check comes first because `RegExp.test` turns arrays and objects into strings (`['TSEPERR911']` would pass). Put this in one shared function in the shared contract module, used by the card page and the helper.
+  - **`tokenize.ts`.** Today every failure calls `observer.error(undefined)`. Change only encrypt's error handler: error with `{ tsysCode }` when the check finds a valid code, and `undefined` on every other path (including PASS-but-no-token and throws), so the existing `tokenize.spec.ts` cases expecting `undefined` stay green. Update its top comment ("Errors carry no detail") to name this one exception.
+  - `src/payment-providers/tsys/` doesn't change.
 - **`parseInit`:**
   - Validates `style` field by field, keeps the valid ones and drops the rest. A bad style never causes `bad-init`.
   - `layout`: any value other than `'give'` becomes `'give'`.
@@ -251,7 +261,7 @@ Keep every value as a `--card-*` custom property.
 
 ### Message contract doc
 
-- New `docs/card-page-messages.md` covering every message, both directions, each field, error codes, the version rule (`/card/vN/`, new optional fields are fine within a version), and the origin rules for both sides.
+- New `docs/card-page-messages.md` covering every message, both directions, each field, error codes, the optional `tsysCode` on `error` and its pattern, the version rule (`/card/vN/`, new optional fields are fine within a version), and the origin rules for both sides.
 - Link it from the README.
 
 ### Test page
@@ -279,6 +289,7 @@ Keep every value as a `--card-*` custom property.
 - **Look (criterion 12):** spy on `document.documentElement.style.setProperty` in the card page spec.
 - **Font rule (criterion 14):** add to `karma/card-page-headers.test.mjs` that `font-src` is exactly `'self'`.
 - **Existing API (criterion 16):** a spec that imports `src/index.ts` and `src/credit-card/credit-card.ts` and checks every existing export name is still present.
+- **`tsysCode` (criterion 20):** page side, spy on the `encrypt` that `tokenize` imports (wherever the File layout note points it) and make it error with `{ message: 'Tokenization error', data: { status: 'FAIL', responseCode: 'TSEPERR911', message: 'x' } }`: expect `tsysCode: 'TSEPERR911'` and no other TSYS field. Also the load failure shape `{ message: 'TSYS load error', data: { responseCode: 'TSEPERR911', status: 'FAIL', message: 'Authentication Failed' } }`. No `tsysCode` key at all for `responseCode` `'A0000'`, `'TSEPERR911 4111111111111111'`, `'TSEPERR911\n'`, `'tseperr911'`, `'TSEPERR4111111111111111'`, `['TSEPERR911']`, a number, missing; for `data` as a string; for an HTTP error `{ status: 500, statusText: 'x', body: '{"responseCode":"TSEPERR911"}' }`; and for the string error `'Credit card details invalid'`. Helper side: a page error with `tsysCode: 'TSEPERR911'` gives it on the rejection; `'TSEPERR911x'`, `'TSEPERR911\n'`, `'4111111111111111'`, `['TSEPERR911']` and a number are dropped (no key); extra page fields (`message`, `data`) never reach the rejection.
 - **Failure modes:** reload (fire `load` twice), no `ready` within 15s (clock), `busy` reply, mount twice on the same element, tokenize after destroy.
 - **Property test:** extend `src/property-tests/card-data-never-leaks.spec.ts` or add a new one so that no `console` call, storage write or rejection from `cardFields` contains the test card number, CVV or token.
 
