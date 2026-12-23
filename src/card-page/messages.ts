@@ -1,7 +1,9 @@
 // The card page's half of the message contract with the app. Every message carries v: 1.
+// The types both sides share live in src/card-messages/.
 
-export type Mode = 'full' | 'cvv-only' | 'edit';
-export type Language = 'en' | 'es';
+import { Language, Mode } from '../card-messages/card-messages';
+
+export type { Language, Layout, Mode } from '../card-messages/card-messages';
 export type Env = 'staging' | 'production';
 
 export interface SavedCard {
