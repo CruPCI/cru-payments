@@ -1025,9 +1025,10 @@ describe('card page with TSYS staging', () => {
       expect(JSON.stringify(result)).not.toContain(VISA);
       app.posted().forEach((p) => expect(p.targetOrigin).toBe(APP));
       expect(app.box('cvv').value).toBe('');
-      // 25s, not 10s: the Referer launcher (karma/chrome-referer-launcher.js) intercepts
-      // every request, and each frame the specs before this one made leaves it a backlog.
-      // In the full suite the first request here (the manifest) waits ~10s behind it.
+      // 25s, not 10s: the Referer launcher (karma/chrome-referer-launcher.js) turns on
+      // Puppeteer's request interception. Puppeteer then works through the DevTools
+      // frame events for the ~344 frames the earlier specs made, and a paused request
+      // waits behind them, so the first request here (the manifest) can take ~10s.
     }, 25000);
   });
 });

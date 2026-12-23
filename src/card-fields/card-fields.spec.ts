@@ -790,6 +790,63 @@ describe('cardFields', () => {
     });
   });
 
+  // Review fix 1d2f50c: the page answered with bad-init, so not-started must not follow.
+  describe('bad-init and the start timer', () => {
+    it('fires bad-init and no not-started, then times the next load afresh', () => {
+      jasmine.clock().install();
+      const page = open();
+      const codes: unknown[] = [];
+      page.fields.on('error', (error) => codes.push(error.code));
+      page.load();
+      page.send({ v: 1, type: 'error', code: 'bad-init' });
+      jasmine.clock().tick(60000);
+      expect(codes).toEqual(['bad-init']);
+
+      page.load();
+      jasmine.clock().tick(14999);
+      expect(codes).toEqual(['bad-init']);
+      jasmine.clock().tick(1);
+      expect(codes).toEqual(['bad-init', 'not-started']);
+    });
+  });
+
+  // Review fix 1e9eadc: with no id, the page may only send bad-init. The helper's
+  // own codes never come from the page.
+  describe('page errors with no id', () => {
+    [
+      'timeout',
+      'not-started',
+      'destroyed',
+      'not-ready',
+      'reloaded',
+      'busy',
+      'invalid',
+      'tokenize-failed',
+    ].forEach((code) => {
+      it(`ignores ${code} with no id`, () => {
+        jasmine.clock().install();
+        const page = open();
+        const seen: unknown[] = [];
+        page.fields.on('error', (error) => seen.push(error.code));
+        page.load();
+        page.send({ v: 1, type: 'error', code });
+        expect(seen).toEqual([]);
+        page.ready();
+        jasmine.clock().tick(60000);
+        expect(seen).toEqual([]);
+      });
+    });
+
+    it('still passes on bad-init with no id, once', () => {
+      const page = open();
+      const seen: unknown[] = [];
+      page.fields.on('error', (error) => seen.push(error.code));
+      page.load();
+      page.send({ v: 1, type: 'error', code: 'bad-init' });
+      expect(seen).toEqual(['bad-init']);
+    });
+  });
+
   describe('error events', () => {
     it('passes on page errors with no id only for known codes, as { code, message }', () => {
       const page = started();

@@ -104,6 +104,30 @@ describe('card look rules', () => {
     });
   });
 
+  // Review fix ff38ac0: only ASCII spaces and tabs inside rgb() and rgba(). A
+  // browser refuses other spaces, so the value would be lost instead of Give's.
+  describe('spaces inside rgb() and rgba()', () => {
+    it('keeps plain spaces and tabs', () => {
+      ['rgb( 1 ,\t2 , 3 )', 'rgba(\t1, 2, 3, 0.5 )'].forEach((value) =>
+        expectKept('textColor', value),
+      );
+    });
+
+    [
+      ['a no-break space', '\u00a0'],
+      ['an em space', '\u2003'],
+      ['a new line', '\n'],
+      ['a form feed', '\f'],
+      ['a vertical tab', '\v'],
+      ['a byte order mark', '\ufeff'],
+    ].forEach(([name, space]) => {
+      it(`drops a color with ${name} in it`, () => {
+        expectDropped('textColor', 'rgb(1,' + space + '2,3)');
+        expectDropped('textColor', 'rgba(1,2,3,' + space + '0.5)');
+      });
+    });
+  });
+
   describe('sizes', () => {
     const ranges: [string, number, number][] = [
       ['fontSize', 12, 20],
