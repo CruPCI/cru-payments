@@ -7,6 +7,7 @@
     "start": "webpack serve",
     "start:card-page": "webpack serve --config webpack.card-page.config.js",
     "card-page:chrome": "node karma/open-card-page.js",
+    "card-page:host": "node karma/test-host/server.js",
     "build": "webpack --mode production",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -14,7 +15,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
-    "test": "karma start",
+    "test": "karma start && node --test karma/card-page-headers.test.mjs karma/test-host/server.test.mjs karma/test-host/test-host.test.mjs",
     "prepare": "husky",
     "prepublish": "npm run build"
   },

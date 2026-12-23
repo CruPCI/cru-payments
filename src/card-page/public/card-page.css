@@ -1,0 +1,157 @@
+/* The card page's look. Every look value is a custom property here, set to
+   Give's look (give-web's form-control-subtle, Bootstrap's has-error red and
+   help-block). Apps can't change them yet. */
+:root {
+  --card-font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    Arial, sans-serif;
+  --card-font-size: 16px;
+  --card-text-color: #555;
+  --card-label-color: #000;
+  --card-label-font-size: 12px;
+  --card-label-font-weight: 600;
+  --card-background: #fff;
+  --card-input-background: #fff;
+  --card-input-disabled-background: #eee;
+  --card-placeholder-color: #999;
+  --card-border-color: rgba(0, 0, 0, 0.2);
+  --card-border-radius: 2px;
+  --card-focus-color: #66afe9;
+  --card-error-color: #a94442;
+  --card-error-font-size: 85%;
+  --card-error-font-weight: 600;
+  --card-gap: 12px;
+  --card-input-height: 40px;
+  --card-logo-width: 40px;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--card-background);
+  color: var(--card-text-color);
+  font-family: var(--card-font-family);
+  font-size: var(--card-font-size);
+}
+
+#card-page {
+  padding: 2px;
+}
+
+.card-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--card-gap);
+  margin-bottom: var(--card-gap);
+}
+
+.card-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.card-field-cardNumber {
+  flex-basis: 100%;
+}
+
+.card-field label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--card-label-color);
+  font-size: var(--card-label-font-size);
+  font-weight: var(--card-label-font-weight);
+  text-transform: none;
+}
+
+.card-field input,
+.card-field select {
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--card-input-height);
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--card-border-color);
+  border-radius: var(--card-border-radius);
+  background-color: var(--card-input-background);
+  color: var(--card-text-color);
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.card-field input::placeholder {
+  color: var(--card-placeholder-color);
+  opacity: 1;
+}
+
+.card-field input:focus,
+.card-field select:focus {
+  border-color: var(--card-focus-color);
+  outline: none;
+  box-shadow: 0 0 0 1px var(--card-focus-color);
+}
+
+.card-field input:disabled {
+  background-color: var(--card-input-disabled-background);
+}
+
+.card-field [aria-invalid='true'] {
+  box-shadow: inset 0 0 0 1px var(--card-error-color);
+}
+
+.card-field-error {
+  margin-top: 4px;
+  color: var(--card-error-color);
+  font-size: var(--card-error-font-size);
+  font-weight: var(--card-error-font-weight);
+  line-height: 1.25rem;
+}
+
+.card-number-wrap {
+  position: relative;
+}
+
+.card-number-wrap input {
+  padding-right: calc(var(--card-logo-width) + 20px);
+}
+
+/* The number mask (give-web's maskedNumber): the input's own text is hidden
+   and an overlay shows **** **** **** and the last 4. The left edge matches
+   the input's border and padding. */
+.card-number-wrap input.is-masked {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+.card-number-mask {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  color: var(--card-text-color);
+  font-feature-settings: 'calt' 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  white-space: pre;
+}
+
+/* The CVV shows as dots when its box isn't focused (give-web's is-cvv-masked). */
+.card-field input.is-cvv-masked {
+  -webkit-text-security: disc;
+}
+
+.card-brand-logo {
+  position: absolute;
+  top: 50%;
+  right: 10px;
+  width: var(--card-logo-width);
+  height: auto;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* Narrow frames (phones): month, year and security code each take a row. */
+@media (max-width: 479px) {
+  .card-field {
+    flex-basis: 100%;
+  }
+}

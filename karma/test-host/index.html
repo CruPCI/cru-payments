@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Card page test host (local only)</title>
+    <link rel="stylesheet" href="/test-host.css" />
+  </head>
+  <body>
+    <p class="banner" role="note">
+      Test page. Local only, never deployed. Use test card numbers only, like
+      4111 1111 1111 1111.
+    </p>
+
+    <header>
+      <h1>Card page test host</h1>
+      <p>Plays the part of an app (like Give) around the card page.</p>
+    </header>
+
+    <main class="layout">
+      <section class="panel settings" aria-labelledby="settings-title">
+        <h2 id="settings-title">Pretend app settings</h2>
+        <p class="hint">Sent to the card page in the start message.</p>
+
+        <label class="field" for="mode">Mode</label>
+        <select id="mode" aria-describedby="mode-help">
+          <option value="full">Full</option>
+          <option value="cvv-only">Security code only</option>
+          <option value="edit">Edit saved card</option>
+        </select>
+        <p id="mode-help" class="hint help"></p>
+
+        <label class="field" for="language">Language</label>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="es">Spanish</option>
+        </select>
+
+        <div id="cvv-option" class="option">
+          <label class="check"
+            ><input
+              type="checkbox"
+              id="cvv"
+              aria-describedby="cvv-help"
+              checked
+            />
+            Show security code box</label
+          >
+          <p id="cvv-help" class="hint help">
+            Give hides it when a donor adds or edits a card in their profile.
+          </p>
+        </div>
+
+        <fieldset id="edit-options" hidden>
+          <legend>Saved card</legend>
+          <label class="field" for="lastFour">Last four digits</label>
+          <input id="lastFour" value="1111" size="4" />
+          <label class="field" for="savedMonth">Expiry month</label>
+          <input id="savedMonth" value="12" size="2" />
+          <label class="field" for="savedYear">Expiry year</label>
+          <input id="savedYear" size="4" />
+          <label class="check"
+            ><input
+              type="checkbox"
+              id="numberLocked"
+              aria-describedby="locked-help"
+            />
+            Lock card number</label
+          >
+          <p id="locked-help" class="hint help">
+            Only the expiry can change. Give does this at checkout for older
+            saved cards.
+          </p>
+        </fieldset>
+      </section>
+
+      <section class="panel preview" aria-labelledby="preview-title">
+        <h2 id="preview-title">Card page</h2>
+        <div id="frame-slot" class="frame-slot">
+          <p class="hint">Press Start to load the card page here.</p>
+        </div>
+        <p class="actions">
+          <button type="button" id="start" class="primary">Start</button>
+          <button type="button" id="tokenize" disabled>Get token</button>
+        </p>
+      </section>
+    </main>
+
+    <section class="panel messages" aria-labelledby="messages-title">
+      <div class="messages-head">
+        <h2 id="messages-title">Messages</h2>
+        <button type="button" id="clear-log">Clear</button>
+      </div>
+      <p class="hint">
+        Newest first. Click a row to see the full message. The security code,
+        first 6 digits and expiry are always hidden.
+      </p>
+      <ol id="log" class="log"></ol>
+    </section>
+
+    <script src="/test-host.js"></script>
+  </body>
+</html>

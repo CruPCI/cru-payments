@@ -15,11 +15,11 @@ TypeScript 4, webpack 4 (three UMD bundles in `dist/`: `cru-payments.js`, `cru-p
 | Build                | `yarn build`                                                                                                                                |
 | Dev server           | `yarn start` (serves the bundles on port 3000, which TSYS allows)                                                                           |
 | Card page            | `yarn start:card-page` (https://localhost.cru.org:3000/card/v1/, also port 3000, so run one at a time; see `docs/card-page-local-setup.md`) |
-| Card page token test | `yarn card-page:chrome` (with `yarn start:card-page` running and `TSYS_REFERRER` set; see `docs/card-page-local-setup.md`)                  |
+| Card page token test | `yarn card-page:host`, then `yarn card-page:chrome` (with `yarn start:card-page` and `TSYS_REFERRER`; see `docs/card-page-local-setup.md`)  |
 
 There is no way to run one test file. The whole suite takes a few seconds, so run all of it.
 
-**Live tests:** the `perform live test` blocks in `tsys.spec.ts`, `ccp.spec.ts` and `src/card-page/test-token.spec.ts` call TSYS staging and CCP staging for real. TSYS checks the `Referer` header, so always set `TSYS_REFERRER` as above. If those tests fail, check whether staging is down before you change any code.
+**Live tests:** the `perform live test` blocks in `tsys.spec.ts`, `ccp.spec.ts` and `src/card-page/card-page.spec.ts` call TSYS staging and CCP staging for real. TSYS checks the `Referer` header, so always set `TSYS_REFERRER` as above. If those tests fail, check whether staging is down before you change any code.
 
 **Preflight:** `yarn install --frozen-lockfile && yarn typecheck && TSYS_REFERRER=https://give-stage2.cru.org/ yarn test`. If that passes, the box can build and test.
 
@@ -40,6 +40,7 @@ Raw card numbers, CVVs and expiry dates pass through `src/credit-card/` and `src
 - Never log card or bank data, or put it in an error message, a thrown error or an Observable error.
 - Never store it: no `localStorage`, cookies, globals or module-level variables that outlive the call.
 - Card data goes only to TSYS. Bank account numbers leave the library only after they are encrypted with the CCP key.
+- One exception (EP-2342): the card page's `result` message may return the CVV, BIN and expiry to the app's allowed origin, and nowhere else. Neither side may log or store them.
 - Don't change the TSYS or CCP hosts, or how the TSYS script is loaded, without the developer's OK. That script runs on our payment pages.
 - Don't add or upgrade a dependency without the developer's OK. Everything in `dependencies` ships to donors' browsers.
 - Tests use only test card numbers (like `4111111111111111`) and made-up account numbers.
